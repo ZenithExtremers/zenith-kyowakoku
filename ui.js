@@ -1,12 +1,13 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, VER = '1.0.0';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.1.0';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'zenith-republic', RKEY = 'zenith-republic-rec';
 let S = null, busy = false, pendingReload = false, answered = -1, scene = '';
+const COIN = '<i class="cn" aria-hidden="true">★</i>';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const recs = () => read(RKEY, { list: [], best: {} });
@@ -31,11 +32,11 @@ function title() {
   scene = 'title'; SFX.play('night'); closeSheet(); S = read(KEY, null); const r = recs(), b = r.list[0];
   if (pendingReload) return location.reload();
   app.innerHTML = `<section class="scr night title">${Art.city()}<h1>ゼニス共和国</h1><div class="ld">${b ? `最長記録：${esc(b.n)}大統領 在任${span(b.m)}` : '昼は国を背負い、夜はネオンの街を見る'}</div>${Art.president}
-  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
+  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
   $('.city', app).style.height = '62%';
   if ($('#tC')) $('#tC').onclick = () => { SFX.tap(); resume(); };
   $('#tN').onclick = () => { SFX.tap(); if (S) ask('いまの国を終わらせて、新しく始めますか？', '新しく始める', () => choose()); else choose(); };
-  $('#tR').onclick = records; $('#tH').onclick = help;
+  $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tR').onclick = records; $('#tH').onclick = help;
 }
 function resume() { if (S.phase === 'report') report(); else if (S.phase === 'election') startElection(); else if (S.phase === 'won') { C.nextTerm(S); C.beginMonth(S); save(); office(); } else office(); }
 
@@ -74,9 +75,9 @@ function desk() {
     $('#rg').onclick = () => { answered = i; d.seen = 1; save(); clearInterval(tm); SFX.tap(); desk(); }; return;
   }
   const a = e.agency && AG.find(x => x.id === e.agency);
-  p.innerHTML = '<div class="under"></div>'.repeat(Math.min(2, rest)) + `<article class="doc ${e.kind}"><div class="hd"><span>${T(e.from)}</span><span>${{ inc: '緊急', ele: '選挙対策', sub: '続報', pro: '案件' }[e.id === 'first' ? 'pro' : e.kind]}${rest ? `・あと${rest}枚` : ''}</span></div><h2>${T(e.title)}</h2><p>${T(e.body)}</p>
+  p.innerHTML = '<div class="under"></div>'.repeat(Math.min(2, rest)) + `<article class="doc ${e.kind}"><div class="hd"><span>${T(e.from)}</span><span>${{ inc: '緊急', fes: '年中行事', ele: '選挙対策', sub: '続報', pro: '案件' }[e.id === 'cup' ? 'fes' : e.id === 'first' ? 'pro' : e.kind]}${rest ? `・あと${rest}枚` : ''}</span></div><h2>${T(e.title)}</h2><p>${T(e.body)}</p>
   ${d.hit ? `<div class="hit">${e.dmg.by === 'wel' ? '福祉' : e.dmg.by === 'eco' ? '経済' : '防災'}の備えが<b>「${d.lv}」</b>だったため、被害は${d.k > 1.05 ? '<b>大きい</b>' : d.k > .65 ? 'ふつう' : '小さい'}。${fxH(d.hit)}</div>` : ''}
-  <div class="chs">${e.ch.map((c, j) => { const ok = C.can(S, e, j), f = C.cost(S, c.fx); return `<button class="ch" data-j="${j}" ${ok ? '' : 'disabled'}><span class="bx">${c.st === 'no' ? '却下' : '承認'}</span><span><span class="tt">${T(c.t === '承認' ? '認める' : c.t === '却下' ? '認めない' : c.t)}</span>${!ok ? '<span class="fx"><span class="d">国庫が足りない</span></span>' : c.play ? `${fxH(f)}<span class="fx"><span class="z">「${a.game}」${a.time}。うまくいくほど大きな成果</span></span>` : c.auto ? `${fxH(f)}<span class="fx"><span class="z">結果は防衛力しだい。大成功はない</span></span>` : fxH(f, 'すぐには何も変わらない')}</span></button>`; }).join('')}</div></article>`;
+  <div class="chs">${e.ch.map((c, j) => { const ok = C.can(S, e, j), f = C.cost(S, c.fx); return `<button class="ch" data-j="${j}" ${ok ? '' : 'disabled'}><span class="bx">${c.st === 'no' ? '却下' : '承認'}</span><span><span class="tt">${T(c.t === '承認' ? '認める' : c.t === '却下' ? '認めない' : c.t)}</span>${!ok ? '<span class="fx"><span class="d">国庫が足りない</span></span>' : c.play ? `${fxH(f)}<span class="fx"><span class="z">「${a.game}」${a.time}。うまくいくほど大きな成果</span></span>` : c.auto ? `${fxH(f)}<span class="fx"><span class="z">結果は${{ def: '防衛', edu: '教育', wel: '福祉', eco: '経済' }[e.by || 'def']}の力しだい。大成功はない</span></span>` : fxH(f, 'すぐには何も変わらない')}</span></button>`; }).join('')}</div></article>`;
   SFX.paper();
   $$('.ch', p).forEach(b => b.onclick = () => press(i, +b.dataset.j, b));
 }
@@ -84,16 +85,16 @@ function press(i, j, b) {
   if (busy) return; busy = true; const e = ev(S.docs[i]), c = e.ch[j];
   $('.bx', b).insertAdjacentHTML('beforeend', `<span class="seal ${c.st === 'no' ? 'no' : ''}">${c.st === 'no' ? '却下' : '承認'}</span>`);
   SFX.stamp(); if (navigator.vibrate) try { navigator.vibrate(25); } catch (x) { } $('.desk').classList.add('thud'); setTimeout(() => $('.desk') && $('.desk').classList.remove('thud'), 200);
-  if (c.play) { const a = AG.find(x => x.id === e.agency); setTimeout(() => mission(a, (g, text, self) => finish(i, j, g, text, self)), 520); return; }
-  if (c.auto) { const g = C.autoGrade(S); setTimeout(() => finish(i, j, g, '', false), 520); return; }
+  if (c.play) { const a = AG.find(x => x.id === e.agency); setTimeout(() => mission(a, (g, text, self) => finish(i, j, g || C.autoGrade(S, e.by), text, self)), 520); return; }
+  if (c.auto) { const g = C.autoGrade(S, e.by); setTimeout(() => finish(i, j, g, '', false), 520); return; }
   C.decide(S, i, j); save(); dials(); slide();
 }
 function slide() { setTimeout(() => { const d = $('.doc'); if (d) { d.classList.add('out'); SFX.paper(); } setTimeout(desk, 340); }, 620); }
 function finish(i, j, g, text, self) {
   const e = ev(S.docs[i]), a = AG.find(x => x.id === e.agency), o = e.out[g]; C.decide(S, i, j, g);
-  if (self) { const r = recs(), b = r.best[a.id]; if (!b || 'SABCD'.indexOf(g) < 'SABCD'.indexOf(b)) { r.best[a.id] = g; putRec(r); } }
+  const pay = self ? Mt.play(a.id, g, text) : 0;
   save(); dials(); 'SAB'.includes(g) ? SFX.good() : SFX.bad();
-  open(`<h2>${a.org}からの報告</h2><div class="stampbig" style="color:${'SAB'.includes(g) ? 'var(--ok)' : 'var(--no)'}">評価 ${g}</div>${text ? `<p style="text-align:center">${esc(text)}</p>` : self ? '' : '<p class="note" style="text-align:center">機関に任せた結果</p>'}<p style="font:500 16px/1.7 var(--min);margin:10px 0">${T(o.news)}</p>${fxH(o.fx)}<div style="height:14px"></div><button class="big" data-x>机に戻る</button>`, () => { slide(); });
+  open(`<h2>${a.org}からの報告</h2><div class="stampbig" style="color:${'SAB'.includes(g) ? 'var(--ok)' : 'var(--no)'}">評価 ${g}</div>${text ? `<p style="text-align:center">${esc(text)}</p>` : self ? '' : '<p class="note" style="text-align:center">機関に任せた結果</p>'}<p style="font:500 16px/1.7 var(--min);margin:10px 0">${T(o.news)}</p>${fxH(o.fx)}${pay ? `<p class="pay">${COIN}${pay}ネオンをもらった</p>` : ''}<div style="height:14px"></div><button class="big" data-x>机に戻る</button>`, () => { slide(); achv(); });
 }
 const ADV = [
   s => C.fis(s) < 15 && '国庫がもう限界です。支出を収入より小さくしないと、予算が強制的に削られます。',
@@ -110,7 +111,7 @@ const ADV = [
 function deskDone(p) {
   const inc = C.income(S), sp = Math.min(C.spend(S), C.budCap(S)), net = inc - sp - C.interest(S); const pr = ADV.slice(0, -3).map(f => f(S)).find(Boolean) || ADV[ADV.length - 3 + S.m % 3]();
   p.innerHTML = `<div class="done"><h2>今月の決裁は終わり</h2><div class="said">${esc(pr)}<br><small>― 官房長官</small></div><div><div class="sum"><span>国庫</span><b>${yen(S.money)}ゼニ</b></div><div class="sum"><span>今月の収支（予算${sp}億）</span><b>${net >= 0 ? '+' : ''}${yen(net)}</b></div></div><button class="big" id="en">今月を終える</button><button class="big sub" id="bb">予算を見直す</button></div>`;
-  $('#en').onclick = () => { if (busy) return; busy = true; SFX.tap(); C.endMonth(S); save(); report(); };
+  $('#en').onclick = () => { if (busy) return; busy = true; SFX.tap(); C.endMonth(S); Mt.watch(S); save(); report(); };
   $('#bb').onclick = () => { SFX.paper(); budget(); };
 }
 
@@ -122,8 +123,8 @@ function report() {
   const eco = r.wave > .25 && r.g > .2 ? '景気は上向き。' : r.g < -.5 ? '景気は下り坂。' : '景気は横ばい。';
   app.innerHTML = `<section class="scr night">${Art.city()}<div class="np"><div class="mast"><b>ゼニス日報</b><span>${S.term}期${when(m)} ${mon(m)}月号</span></div>${n.map(x => `<div class="art ${x.k}">${x.k === 'late' ? `<em>${x.ago}か月前の決裁「${T(x.src)}」</em>` : ''}${esc(x.t)}${x.k === 'late' ? fxH(x.fx) : ''}</div>`).join('')}
   <table>${C.METERS.map(k => { const a = Math.round(r.before[k.k]), b = Math.round(r.after[k.k]), d = b - a; return `<tr><td>${k.n}</td><td>${b}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${sgn(d)}</td></tr>`; }).join('')}<tr><td>国庫</td><td>${yen(S.money)}</td><td class="${r.net >= 0 ? 'u' : 'd'}">${r.net >= 0 ? '+' : ''}${yen(r.net)}</td></tr></table><div class="note">${eco}${S.low && S.next === 'month' ? '<br><b class="d">支持率が低すぎる。このままだと任期の途中で選挙になる。</b>' : ''}</div></div>
-  <div class="act"><button class="big" id="nx">${S.next === 'month' ? '翌月へ' : S.next === 'recall' ? '不信任！ 急な選挙へ' : '大統領選挙へ'}</button></div></section>`;
-  $('.city').style.height = '46%'; SFX.paper();
+  <div class="act"><button class="big neon" id="ct">夜の街へ出る</button><button class="big" id="nx">${S.next === 'month' ? '翌月へ' : S.next === 'recall' ? '不信任！ 急な選挙へ' : '大統領選挙へ'}</button></div></section>`;
+  $('.city').style.height = '46%'; SFX.paper(); achv(); $('#ct').onclick = () => { SFX.tap(); city(report); };
   $('#nx').onclick = () => { if (busy) return; busy = true; SFX.tap(); if (S.next !== 'month') { S.phase = 'election'; save(); return startElection(); } C.beginMonth(S); save(); if (pendingReload) return location.reload(); office(); };
 }
 
@@ -141,7 +142,7 @@ function startElection() {
 }
 const RANK = [[1, '短かった大統領'], [48, '一期の大統領'], [96, '再選の大統領'], [144, '国を育てた大統領'], [192, '教科書に載る大統領'], [288, '生ける伝説'], [384, '頂点の星']];
 function result(win) {
-  if (win) { S.phase = 'won'; save(); SFX.win(); $('#ln').innerHTML = '<div class="stampbig me">当選</div>'; $('#ac').innerHTML = `<button class="big" id="gn">${S.term + 1}期目へ</button>`; $('#ln').insertAdjacentHTML('beforeend', '国民の目は、少しきびしくなる。'); $('#gn').onclick = () => { SFX.stamp(); C.nextTerm(S); C.beginMonth(S); save(); if (pendingReload) return location.reload(); office(); }; return; }
+  if (win) { S.phase = 'won'; save(); SFX.win(); Mt.M.win = Math.max(Mt.M.win || 0, S.term); Mt.save(); setTimeout(achv, 900); $('#ln').innerHTML = '<div class="stampbig me">当選</div>'; $('#ac').innerHTML = `<button class="big" id="gn">${S.term + 1}期目へ</button>`; $('#ln').insertAdjacentHTML('beforeend', '国民の目は、少しきびしくなる。'); $('#gn').onclick = () => { SFX.stamp(); C.nextTerm(S); C.beginMonth(S); save(); if (pendingReload) return location.reload(); office(); }; return; }
   SFX.lose(); const rk = RANK.filter(r => S.m >= r[0]).pop()[1], i = C.info(S), r = recs();
   r.list.push({ n: S.pres, m: S.m, t: S.term - 1, k: rk, d: new Date().toLocaleDateString('ja-JP'), c: `${i.t.n}／${i.r.n}／隣国${i.n.n}` }); r.list.sort((a, b) => b.m - a.m); r.list = r.list.slice(0, 30); putRec(r);
   try { localStorage.removeItem(KEY); } catch (e) { } const end = S;
@@ -184,7 +185,7 @@ function status() {
 const MI = { sup: ['国民がどれだけ味方か。選挙でいちばん効きます。', '福祉・景気・治安がよいと上がっていきます。12を下回ったまま3か月たつと、急な選挙になります。'], fis: ['国庫の残りを表します。50で借金なし。', '0になると予算が強制的に削られ、支持率も毎月下がります。借金には毎月1.2%の利子がつきます。'], sec: ['町の安全。', '防衛と福祉で上がり、不景気で下がります。10以下になると支持率が毎月下がります。'], dip: ['外国との仲。', '高いほど税収が増えます。防衛に偏ると下がります。10以下になると貿易が止まり、税収が15%減ります。'] };
 function meterInfo(k) { const m = C.METERS.find(x => x.k === k); open(head(`${m.n}　${Math.round(C.meter(S, k))}`) + MI[k].map(t => `<p style="margin-bottom:8px">${t}</p>`).join('')); }
 function orgs() {
-  const b = recs().best; open(head('国の機関') + `<p class="note">事件が起きると、担当の機関から呼び出しが来ます。</p>` + AG.map(a => `<div class="org ${a.open ? '' : 'off'}"><i>${Art.tower(a.color, a.open)}</i><div><b>${a.org}</b><span>${a.open ? `「${a.game}」${a.how}` : `「${a.game}」建設予定地`}</span>${a.open ? `<span>最高評価：${b[a.id] || 'まだなし'}</span>` : ''}</div></div>`).join(''));
+  const b = Mt.M.pl; open(head('国の機関') + `<p class="note">事件が起きると、担当の機関から呼び出しが来ます。</p>` + AG.map(a => `<div class="org ${a.open ? '' : 'off'}"><i>${Art.tower(a.color, a.open)}</i><div><b>${a.org}</b><span>${a.open ? `「${a.game}」${a.how}` : `「${a.game}」建設予定地`}</span>${a.open ? `<span>最高評価：${b[a.id] ? b[a.id].g : 'まだなし'}</span>` : ''}</div></div>`).join(''));
 }
 function option() {
   open(head('設定') + `<div style="display:grid;gap:10px"><button class="big sub" id="o1"></button><button class="big sub" id="o2"></button><button class="big sub" id="o3">遊び方</button><button class="big sub" id="o4">保存してタイトルへ</button><p class="note">自動で保存しています。版 ${VER}</p></div>`);
@@ -192,24 +193,70 @@ function option() {
   $('#o1').onclick = () => { SFX.setOn(!SFX.on); SFX.tap(); u(); }; $('#o2').onclick = () => { SFX.setBgm(!SFX.bgm); SFX.tap(); u(); }; $('#o3').onclick = help; $('#o4').onclick = () => { save(); title(); };
 }
 function help() {
-  open(head('遊び方') + `<h3>1か月の流れ</h3><p>机に届く書類を読み、選んだ行をタップしてハンコを押します。全部終わったら「今月を終える」。夜に新聞が届きます。</p><h3>結果は遅れて返ってくる</h3><p>書類に出ている変化は、すぐ起きる分だけです。何か月もたってから、新聞に「あのときの決裁」の結果が載ります。</p><h3>予算</h3><p>下の「予算」で5つの分野に配ります。防災は災害が来るまで、教育は2年たつまで、効き目が見えません。</p><h3>選挙</h3><p>4年ごとに選挙があります。9つの地方のうち5つを取れば続投、負けたら終わりです。何期続けられるかを競います。</p><h3>機関の呼び出し</h3><p>スパイや戦闘機が来ると、ミニゲームで自分が指揮をとれます。機関に任せることもできます。</p><div style="height:14px"></div><button class="big" data-x>わかった</button>`);
+  open(head('遊び方') + `<h3>1か月の流れ</h3><p>机に届く書類を読み、選んだ行をタップしてハンコを押します。全部終わったら「今月を終える」。夜に新聞が届きます。</p><h3>結果は遅れて返ってくる</h3><p>書類に出ている変化は、すぐ起きる分だけです。何か月もたってから、新聞に「あのときの決裁」の結果が載ります。</p><h3>予算</h3><p>下の「予算」で5つの分野に配ります。防災は災害が来るまで、教育は2年たつまで、効き目が見えません。</p><h3>選挙</h3><p>4年ごとに選挙があります。9つの地方のうち5つを取れば続投、負けたら終わりです。何期続けられるかを競います。</p><h3>機関の呼び出し</h3><p>スパイや怪盗が来ると、ミニゲームで自分が指揮をとれます。機関に任せることもできます。</p><h3>夜の街</h3><p>新聞のあとに街へ出られます。建物に入るとミニゲームに挑戦でき、通貨「ネオン」がたまります。ネオンで街を飾ったり、大統領の見た目を変えたりできます。落選しても全部残ります。</p><div style="height:14px"></div><button class="big" data-x>わかった</button>`);
 }
-function records() { const l = recs().list; open(head('歴代大統領') + (l.length ? l.map((r, i) => `<div class="org"><b style="flex:none;width:30px;font:800 20px var(--min)">${i + 1}</b><div><b>${esc(r.n)}　在任${span(r.m)}</b><span>${r.k}・当選${r.t}回・${esc(r.d)}</span><span>${esc(r.c)}</span></div></div>`).join('') : '<p>まだ記録がありません。任期を終えると、ここに名前が残ります。</p>')); }
+const recHTML = l => (l.length ? l.map((r, i) => `<div class="org"><b style="flex:none;width:30px;font:800 20px var(--min)">${i + 1}</b><div><b>${esc(r.n)}　在任${span(r.m)}</b><span>${r.k}・当選${r.t}回・${esc(r.d)}</span><span>${esc(r.c)}</span></div></div>`).join('') : '<p>まだ記録がありません。任期を終えると、ここに名前が残ります。</p>');
+function records() { open(head('歴代大統領') + recHTML(recs().list)); }
 
 /* ================= ミニゲームを開いて結果を受けとる ================= */
 function grade(a, sc) { const i = a.grades.findIndex(g => sc >= g); return i < 0 ? 'D' : 'SABC'[i]; }
-function mission(a, cb) {
+function mission(a, cb, free) {
   let got = null, over = false; SFX.hold(true);
-  mis.innerHTML = `<div class="top"><b>${a.org}：任務中</b><button id="mq">機関に任せる</button></div><div class="wait" id="mw">「${a.game}」を呼び出しています</div><iframe title="${a.game}" allow="autoplay; fullscreen"></iframe>`; mis.hidden = false;
-  const f = $('iframe', mis), src = a.url + '#d=' + Math.min(10, 3 + S.term * 2) + '&n=' + encodeURIComponent(S.c.nn); f.style.opacity = 0;
-  const slow = setTimeout(() => { const w = $('#mw'); if (w && !over) w.innerHTML = 'つながらないようです。<br>右上の「機関に任せる」で先へ進めます。'; }, 12000);
+  mis.innerHTML = `<div class="top"><b>${a.org}：${free ? '挑戦中' : '任務中'}</b><button id="mq">${free ? 'やめる' : '機関に任せる'}</button></div><div class="wait" id="mw">「${a.game}」を呼び出しています</div><iframe title="${a.game}" allow="autoplay; fullscreen"></iframe>`; mis.hidden = false;
+  const f = $('iframe', mis), src = a.url + '#d=' + (S ? Math.min(10, 3 + S.term * 2) : 5) + '&n=' + encodeURIComponent(S ? S.c.nn : 'ナディール帝国'); f.style.opacity = 0;
+  const slow = setTimeout(() => { const w = $('#mw'); if (w && !over) w.innerHTML = `つながらないようです。<br>右上の「${free ? 'やめる' : '機関に任せる'}」で${free ? '街に戻れます' : '先へ進めます'}。`; }, 12000);
   const onMsg = e => { if (e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return; const d = e.data;
     if (d.type === 'zenith-ready') { clearTimeout(slow); f.style.opacity = 1; $('#mw').hidden = true; }
-    if (d.type === 'zenith-result' && d.game === a.id && !got && isFinite(d.score)) { got = { g: grade(a, +d.score), t: String(d.text || '').slice(0, 60) }; $('#mq').textContent = '国へ報告する'; }
+    if (d.type === 'zenith-result' && d.game === a.id && !got && isFinite(d.score)) { got = { g: grade(a, +d.score), t: String(d.text || '').slice(0, 60) }; $('#mq').textContent = free ? '街に戻る' : '国へ報告する'; }
     if (d.type === 'zenith-close') end(); };
-  const end = () => { if (over) return; over = true; clearTimeout(slow); removeEventListener('message', onMsg); mis.hidden = true; mis.innerHTML = ''; SFX.hold(false); got ? cb(got.g, got.t, true) : cb(C.autoGrade(S), '', false); };
+  const end = () => { if (over) return; over = true; clearTimeout(slow); removeEventListener('message', onMsg); mis.hidden = true; mis.innerHTML = ''; SFX.hold(false); got ? cb(got.g, got.t, true) : cb(null, '', false); };
   addEventListener('message', onMsg); $('#mq').onclick = end; f.src = src;
 }
+
+/* ================= 夜の首都 ================= */
+let achT = 0;
+function achv() { const g = Mt.check(); g.forEach(a => { const n = Date.now(), w = Math.max(0, achT - n); achT = n + w + 2700; setTimeout(() => { const d = document.createElement('div'); d.className = 'ach'; d.innerHTML = `<b>実績「${a[1]}」</b><span>${COIN}${a[3]}ネオン</span>`; document.body.appendChild(d); SFX.good(); setTimeout(() => d.remove(), 2600); coinUp(); }, w); }); }
+const coinUp = () => { const e = $('#cc'); if (e) e.innerHTML = COIN + Mt.M.c.toLocaleString(); };
+function city(back, at) {
+  scene = 'city'; SFX.play('night'); closeSheet(); const last = S && S.rep && S.rep.news && S.rep.news.length ? S.rep.news.map(n => n.t).join('　★　') : '';
+  app.innerHTML = `<section class="scr town"><canvas id="tw" aria-label="夜の首都ネオ・ゼニス"></canvas><div class="thud2"><b id="cc"></b><button id="tm">地図</button><button id="tb">${back === title ? 'タイトルへ' : '官邸へ戻る'}</button></div><div class="tc"><button class="ar" id="al" aria-label="左へ歩く">◀</button><button class="big" id="ta" hidden></button><button class="ar" id="ar" aria-label="右へ歩く">▶</button></div></section>`;
+  coinUp(); const leave = () => { SFX.tap(); ZCity.close(); Mt.save(); back(); };
+  const enter = p => { if (!p) return; SFX.tap(); if (p.id === 'home') return leave(); const f = { tailor, works, hall: memorial }[p.id]; f ? f() : agency(p.ag, back); };
+  let now = null; ZCity.open($('#tw'), S, { at, news: last, near: p => { now = p; const b = $('#ta'); if (!b) return; b.hidden = !p; if (p) { b.innerHTML = `<small>${p.n}</small>${p.id === 'home' && back === title ? 'タイトルに戻る' : p.act}`; b.style.background = p.c; } }, coin: i => { const v = 5; S.cg = S.cg && S.cg.m === S.m ? S.cg : { m: S.m, g: [] }; S.cg.g.push(i); save(); Mt.M.c += v; Mt.M.coin++; Mt.save(); SFX.mine(); coinUp(); achv(); } });
+  $('#ta').onclick = () => enter(now); $('#tb').onclick = leave;
+  $('#tm').onclick = () => { SFX.paper(); town(head('首都の地図') + '<p class="note">行き先をタップすると、すぐ前まで行けます。</p>' + ZCity.PLACES.map(p => `<button class="org go" data-go="${p.id}"><i>${Art.tower(p.c, true)}</i><div><b>${p.n}</b><span>${p.ag ? `「${p.ag.game}」最高評価 ${Mt.M.pl[p.id] ? Mt.M.pl[p.id].g : 'なし'}` : { home: '大統領の家と執務室', tailor: '大統領の見た目を変える', hall: '実績と歴代大統領', works: '街の飾りを買う' }[p.id]}</span></div></button>`).join('')); $$('[data-go]').forEach(b => b.onclick = () => { SFX.tap(); ZCity.go(b.dataset.go); closeSheet(); }); };
+  for (const [id, v] of [['al', -1], ['ar', 1]]) { const b = $('#' + id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { } b.classList.add('on'); ZCity.move(v); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { b.classList.remove('on'); ZCity.move(0); }; b.oncontextmenu = e => e.preventDefault(); }
+}
+function town(html, cb) { ZCity.pause(true); open(html, () => { if (scene === 'city') ZCity.pause(false); Mt.save(); if (cb) cb(); }); }
+addEventListener('keydown', e => { if (scene !== 'city' || !sheet.hidden || !mis.hidden) return; if (e.key === 'ArrowLeft') ZCity.move(-1); if (e.key === 'ArrowRight') ZCity.move(1); if (e.key === 'Enter' && e.target === document.body && $('#ta') && !$('#ta').hidden) $('#ta').click(); });
+addEventListener('keyup', e => { if (scene === 'city' && /^Arrow/.test(e.key)) ZCity.move(0); });
+function agency(a) {
+  const p = Mt.M.pl[a.id];
+  town(head(a.org) + `<p><b>「${a.game}」</b>${a.how}。${a.time}。</p><div class="kv"><span>最高評価</span><b>${p ? `${p.g}${p.t ? `（${esc(p.t)}）` : ''}` : 'まだなし'}</b></div><div class="kv"><span>遊んだ回数</span><b>${p ? p.n : 0}回</b></div><div class="kv"><span>もらえるネオン</span><b>${'SABCD'.split('').map(g => `${g} ${Mt.PAY[g]}`).join('　')}</b></div><p class="note" style="margin:8px 0 12px">街での挑戦は、国のメーターには影響しません。</p><div style="display:grid;gap:10px"><button class="big" id="pl">挑戦する</button><a class="big sub" href="${a.full}" target="_blank" rel="noopener">ゲーム本編を開く</a></div>`);
+  $('#pl').onclick = () => { SFX.tap(); onClose = null; closeSheet(); mission(a, (g, text) => {
+    if (!g) { ZCity.pause(false); return; } const v = Mt.play(a.id, g, text); coinUp(); 'SAB'.includes(g) ? SFX.good() : SFX.bad();
+    town(`<h2>${a.org}</h2><div class="stampbig" style="color:${'SAB'.includes(g) ? 'var(--ok)' : 'var(--no)'}">評価 ${g}</div><p style="text-align:center">${esc(text)}</p><p class="pay">${COIN}${v}ネオンをもらった</p><div style="display:grid;gap:10px;margin-top:12px"><button class="big" id="ag2">もう一度</button><button class="big sub" data-x>街に戻る</button></div>`, achv); $('#ag2').onclick = () => { closeSheet(); agency(a); $('#pl').click(); }; }, true); };
+}
+function tailor() {
+  let cat = 'hair', raf = 0; const M = Mt.M; const tmp = Object.assign({}, M.look);
+  town(head('ネオン仕立て屋') + `<div class="fit"><canvas id="fc" width="360" height="330"></canvas><b id="fp"></b></div><div class="tabs">${Object.keys(Mt.LOOKS).map(k => `<button data-c="${k}">${Mt.LOOKS[k].n}</button>`).join('')}</div><div class="grid" id="fl"></div><div id="fb"></div>`, () => cancelAnimationFrame(raf));
+  const fr = now => { const c = $('#fc'); if (!c) return; const g = c.getContext('2d'); g.clearRect(0, 0, 360, 330); ZCity.pres(g, 180, 300, 2.35, tmp, { walk: 0, dir: 1, t: now / 1000 }); raf = requestAnimationFrame(fr); }; raf = requestAnimationFrame(fr);
+  const draw = () => { $('#fp').innerHTML = COIN + M.c.toLocaleString(); $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.c === cat)); $('#fl').innerHTML = Mt.LOOKS[cat].l.map(([id, n, p]) => `<button data-i="${id}" class="${tmp[cat] === id ? 'on' : ''}"><b>${n}</b><span>${Mt.has(cat, id) ? (M.look[cat] === id ? '着用中' : '持っている') : COIN + p}</span></button>`).join('');
+    $$('#fl button').forEach(b => b.onclick = () => { SFX.tap(); tmp[cat] = b.dataset.i; if (Mt.has(cat, tmp[cat])) { M.look[cat] = tmp[cat]; Mt.save(); } draw(); });
+    const need = Object.keys(tmp).filter(k => !Mt.has(k, tmp[k])), cost = need.reduce((a, k) => a + Mt.LOOKS[k].l.find(v => v[0] === tmp[k])[2], 0); $('#fb').innerHTML = need.length ? `<button class="big" id="by" ${cost > M.c ? 'disabled' : ''}>${cost > M.c ? `あと${cost - M.c}ネオン足りない` : `${need.length > 1 ? 'まとめて' : ''}買って着る（${cost}ネオン）`}</button>` : '<p class="note" style="text-align:center">持っているものは、選ぶとすぐ着替えます。</p>';
+    const by = $('#by'); if (by) by.onclick = () => { M.c -= cost; need.forEach(k => { M.own[k + ':' + tmp[k]] = 1; M.look[k] = tmp[k]; }); Mt.save(); SFX.good(); coinUp(); draw(); achv(); }; };
+  $$('.tabs button').forEach(b => b.onclick = () => { SFX.tap(); cat = b.dataset.c; draw(); }); draw();
+}
+function works() {
+  const M = Mt.M; town(head('街づくり公社') + '<p class="note">買った飾りは、国が変わっても首都に残ります。</p><div id="dl"></div>');
+  const draw = () => { $('#dl').innerHTML = `<p class="pay" style="text-align:right">${COIN}${M.c.toLocaleString()}</p>` + Mt.DECOS.map(([id, n, p, d]) => { const o = M.own['d:' + id]; return `<div class="deco"><div><b>${n}</b><span>${d}</span></div><button data-d="${id}" class="${o ? (M.on[id] ? 'on' : '') : 'buy'}" ${!o && M.c < p ? 'disabled' : ''}>${o ? (M.on[id] ? '点灯中' : '消灯中') : COIN + p}</button></div>`; }).join('');
+    $$('[data-d]').forEach(b => b.onclick = () => { const id = b.dataset.d, d = Mt.DECOS.find(v => v[0] === id); if (!M.own['d:' + id]) { if (M.c < d[2]) return; M.c -= d[2]; M.own['d:' + id] = 1; M.on[id] = 1; SFX.good(); coinUp(); } else { M.on[id] = M.on[id] ? 0 : 1; SFX.tap(); } Mt.save(); ZCity.redraw(); draw(); achv(); }); }; draw();
+}
+function memorial() {
+  const M = Mt.M, n = Object.keys(M.ach).length; town(head('記念館') + `<h3>実績　${n}／${Mt.ACH.length}</h3>` + Mt.ACH.map(a => { const v = Math.min(a[5], Math.max(0, a[4]())); return `<div class="deco ${M.ach[a[0]] ? '' : 'yet'}"><div><b>${a[1]}</b><span>${a[2]}</span><span class="pg"><i style="width:${M.ach[a[0]] ? 100 : v / a[5] * 100}%"></i></span></div><em>${M.ach[a[0]] ? '達成' : COIN + a[3]}</em></div>`; }).join('') + '<div style="height:14px"></div><button class="big" id="hr">歴代大統領を見る</button>'); $('#hr').onclick = () => { const l = recs().list; $('.sh').innerHTML = head('歴代大統領') + recHTML(l); $$('[data-x]', sheet).forEach(b => b.onclick = () => { SFX.tap(); closeSheet(); }); };
+}
+// 前の版の最高評価を引きつぐ
+(() => { const b = recs().best || {}; for (const k in b) if (!Mt.M.pl[k]) Mt.M.pl[k] = { n: 1, g: b[k], t: '' }; Mt.save(); })();
 
 /* ================= 更新が確実に届く仕組み ================= */
 if ('serviceWorker' in navigator) {

@@ -22,7 +22,7 @@ for(const k in bots){const o=bots[k].c;bots[k].c=(s,e)=>{const i=o(s,e);return C
 const NG=+process.argv[2]||400;
 for(const n in bots){const B=bots[n];const terms=[];let a=[0,0,0,0,0,0],cnt=0,pre=[0,0,0,0],docs=0,mon=0,mis=0,rec=0;
  for(let g=0;g<NG;g++){const s=C.newGame(Math.floor(Math.random()*1e9),'x');let over=false;
-  while(!over&&s.term<=12){C.beginMonth(s);B.b(s);s.docs.forEach((d,i)=>{const e=EV.find(x=>x.id==d.id);const ci=B.c(s,e);docs++;if(e.ch[ci].play||e.ch[ci].auto)mis++;C.decide(s,i,ci,e.ch[ci].play?(B.g||C.autoGrade(s)):C.autoGrade(s));});
+  while(!over&&s.term<=12){C.beginMonth(s);B.b(s);s.docs.forEach((d,i)=>{const e=EV.find(x=>x.id==d.id);const ci=B.c(s,e);docs++;if(e.ch[ci].play||e.ch[ci].auto)mis++;C.decide(s,i,ci,e.ch[ci].play?(B.g||C.autoGrade(s,e.by)):C.autoGrade(s,e.by));});
    C.endMonth(s);mon++;for(const k of ['sup','sec','dip','E','money'])if(!isFinite(s[k]))throw n+k;
    if(s.next!='month'){if(s.next=='recall')rec++;if(s.term==1&&s.next=='election'){a[0]+=s.sup;a[1]+=s.sec;a[2]+=s.dip;a[3]+=s.E;a[4]+=s.money;cnt++}const r=C.election(s);if(r.win)C.nextTerm(s);else over=true}}
   terms.push(s.term-1);}

@@ -139,6 +139,7 @@ function beginMonth(s) {
   const forced = s.later.filter(l => l.ev && l.at <= s.m); s.later = s.later.filter(l => !(l.ev && l.at <= s.m));
   forced.slice(0, 2).forEach(l => put(s, EV.find(e => e.id === l.ev)));
   forced.slice(2).forEach(l => { l.at = s.m + 1; s.later.push(l); });
+  if (s.m % 12 === 4) put(s, EV.find(e => e.id === 'festival')); // 8月は祭り
   const inc = EV.filter(e => e.kind === 'inc'), pro = EV.filter(e => e.kind === 'pro'), ele = EV.filter(e => e.kind === 'ele');
   const take = l => { const e = draw(s, l.filter(x => !s.docs.some(d => d.id === x.id))); if (e) put(s, e); };
   if (left <= 6 && rnd(s) < .45) take(ele);
@@ -164,10 +165,10 @@ function plan(s, l, e) {
   const at = s.m + Math.max(1, Math.round(l.in * range(s, .85, 1.2)));
   if (l.ev) { if (l.p === undefined || rnd(s) < l.p) s.later.push({ at, ev: l.ev }); return; }
   const pr = typeof l.p === 'function' ? l.p(s) : l.p; let o = l; if (pr !== undefined && rnd(s) >= pr) { if (!l.el) return; o = l.el; }
-  s.later.push({ at, fx: o.fx, news: o.news, src: e.title, from: s.m });
+  s.later.push({ at, fx: o.fx, news: o.news, src: e.title, from: s.m, fl: o.fl });
 }
 /* 任せたときの評価 */
-function autoGrade(s) { const v = 8 + s.st.def * .6 + rnd(s) * 34; return v >= 82 ? 'A' : v >= 46 ? 'B' : v >= 27 ? 'C' : 'D'; }
+function autoGrade(s, by) { const v = 8 + s.st[by || 'def'] * .6 + rnd(s) * 34; return v >= 82 ? 'A' : v >= 46 ? 'B' : v >= 27 ? 'C' : 'D'; }
 
 /* ---- 月末 ---- */
 function endMonth(s) {
@@ -187,7 +188,7 @@ function endMonth(s) {
   // メーター
   const f = fis(s);
   const tired = 2 * (s.term - 1);
-  const gSup = 8 + s.st.wel * .34 + (s.E - 60) * .22 + s.sec * .22 + s.dip * .08 + Math.max(0, 42 - f) * -.7 - (s.tax - 1) * 60 - tired;
+  const gSup = 3.5 + s.st.wel * .34 + (s.E - 60) * .22 + s.sec * .22 + s.dip * .08 + Math.max(0, 42 - f) * -.7 - (s.tax - 1) * 60 - tired;
   const gSec = 14 + s.st.def * .36 + s.st.wel * .22 + s.st.edu * .08 + (s.E < 85 ? (s.E - 85) * .3 : 0) - tired * .5;
   const gDip = 48 + info(s).n.dip * .8 - Math.max(0, s.st.def - 64) * .9 + (s.st.def < 38 && s.c.n === 'hawk' ? -8 : 0) + (s.st.eco - 50) * .1;
   s.sup = clamp(s.sup + (gSup - s.sup) * .07); s.sec = clamp(s.sec + (gSec - s.sec) * .07); s.dip = clamp(s.dip + (gDip - s.dip) * .045);
@@ -197,7 +198,7 @@ function endMonth(s) {
   if (s.dip <= 10) s.news.push({ t: '外国が貿易を止めた。税収が落ちている。', k: 'bad' });
   // 遅れて返ってくる結果
   const due = s.later.filter(l => !l.ev && l.at <= s.m + 1); s.later = s.later.filter(l => !(!l.ev && l.at <= s.m + 1));
-  for (const l of due) { apply(s, l.fx); s.news.push({ t: tx(s, l.news), k: 'late', src: l.src, ago: Math.max(1, s.m + 1 - l.from), fx: l.fx }); }
+  for (const l of due) { apply(s, l.fx); if (l.fl) s.fl[l.fl] = s.m || 1; s.news.push({ t: tx(s, l.news), k: 'late', src: l.src, ago: Math.max(1, s.m + 1 - l.from), fx: l.fx }); }
   s.rep = { inc, sp, it, net: inc - sp - it, g, wave, before, after: { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip }, news: s.news };
   s.hist.push([Math.round(s.sup), Math.round(fis(s)), Math.round(s.sec), Math.round(s.dip), Math.round(s.E)]);
   s.news = []; s.m++;
