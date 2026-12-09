@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.1.0';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.1.1';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -202,12 +202,13 @@ function records() { open(head('歴代大統領') + recHTML(recs().list)); }
 function grade(a, sc) { const i = a.grades.findIndex(g => sc >= g); return i < 0 ? 'D' : 'SABC'[i]; }
 function mission(a, cb, free) {
   let got = null, over = false; SFX.hold(true);
-  mis.innerHTML = `<div class="top"><b>${a.org}：${free ? '挑戦中' : '任務中'}</b><button id="mq">${free ? 'やめる' : '機関に任せる'}</button></div><div class="wait" id="mw">「${a.game}」を呼び出しています</div><iframe title="${a.game}" allow="autoplay; fullscreen"></iframe>`; mis.hidden = false;
-  const f = $('iframe', mis), src = a.url + '#d=' + (S ? Math.min(10, 3 + S.term * 2) : 5) + '&n=' + encodeURIComponent(S ? S.c.nn : 'ナディール帝国'); f.style.opacity = 0;
+  mis.innerHTML = `<div class="top"><b>${a.org}：${free ? '挑戦中' : '任務中'}</b><button id="mq">${free ? 'やめる' : '機関に任せる'}</button></div><div class="wait" id="mw">「${a.game}」を呼び出しています</div><iframe title="${a.game}" allow="autoplay; fullscreen; microphone"></iframe>`; mis.hidden = false;
+  const f = $('iframe', mis), src = a.url + '#d=' + (S ? Math.min(10, 3 + S.term * 2) : 5) + '&n=' + encodeURIComponent(S ? S.c.nn : 'ナディール帝国') + (Mt.M.cfg && Mt.M.cfg[a.id] ? '&c=' + encodeURIComponent(Mt.M.cfg[a.id]) : ''); f.style.opacity = 0;
   const slow = setTimeout(() => { const w = $('#mw'); if (w && !over) w.innerHTML = `つながらないようです。<br>右上の「${free ? 'やめる' : '機関に任せる'}」で${free ? '街に戻れます' : '先へ進めます'}。`; }, 12000);
   const onMsg = e => { if (e.source !== f.contentWindow || !e.data || typeof e.data !== 'object') return; const d = e.data;
     if (d.type === 'zenith-ready') { clearTimeout(slow); f.style.opacity = 1; $('#mw').hidden = true; }
     if (d.type === 'zenith-result' && d.game === a.id && !got && isFinite(d.score)) { got = { g: grade(a, +d.score), t: String(d.text || '').slice(0, 60) }; $('#mq').textContent = free ? '街に戻る' : '国へ報告する'; }
+    if (d.type === 'zenith-config' && d.game === a.id && typeof d.config === 'string' && d.config.length < 600) { Mt.M.cfg = Object.assign({}, Mt.M.cfg, { [a.id]: d.config }); Mt.save(); }
     if (d.type === 'zenith-close') end(); };
   const end = () => { if (over) return; over = true; clearTimeout(slow); removeEventListener('message', onMsg); mis.hidden = true; mis.innerHTML = ''; SFX.hold(false); got ? cb(got.g, got.t, true) : cb(null, '', false); };
   addEventListener('message', onMsg); $('#mq').onclick = end; f.src = src;

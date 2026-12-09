@@ -1,7 +1,7 @@
 # ゼニス共和国 引き継ぎ
 
 公開URL：https://zenithextremers.github.io/zenith-kyowakoku/
-今の版：v1.1.0（核＋機関6つ＋夜の首都）
+今の版：v1.1.1（核＋機関6つ＋夜の首都）
 
 ## 中身
 - `core.js` 国の計算だけ（画面なし）。予算→各分野の力→メーター、遅れて返る結果、選挙
@@ -31,6 +31,8 @@
 - 終わったら `{type:'zenith-result', game, score, text}`（1回だけ有効）
 - 「国へ報告する」で `{type:'zenith-close', game}`
 - 難しさ（d）と隣国の名前（n）は URL の # の後ろで渡す
+- ゲームごとの設定は `{type:'zenith-config', game, config:文字列}` で送ると国の側（meta.js の cfg）が覚え、次に開くとき # の後ろの c で渡す。今はちんちん侍だけが使う
+- ちんちん侍は制限時間とフェイントで評価の点に倍率がかかる（ゆっくり0.7・はやい1.3・フェイント+0.1）
 - 各ゲームのふだんのセーブには触らない
 - 評価の境目は `agencies.js` の grades
 
