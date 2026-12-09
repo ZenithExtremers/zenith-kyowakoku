@@ -1,5 +1,5 @@
 // ゼニス共和国：毎回サーバーに新しい版を確かめ、つながらないときだけ保存した版を使う
-const PRE = 'zenith-kyowakoku-', VERSION = PRE + 'v7';
+const PRE = 'zenith-kyowakoku-', VERSION = PRE + 'v8';
 const ASSETS = ['./', 'index.html', 'style.css', 'sfx.js', 'agencies.js', 'events.js', 'core.js', 'meta.js', 'city.js', 'art.js', 'ui.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // 同じ場所にある他のゲームの保存分は消さない
