@@ -108,6 +108,8 @@ input[type=range]{flex:1;min-width:0;height:36px;accent-color:var(--hide);touch-
 .org b{display:block;font-size:15.5px;line-height:1.4}.org span{font-size:13px;line-height:1.5;color:var(--dim);display:block}
 .org.off{opacity:.55}
 .chart{display:block;width:100%;background:#fffdf6;border:1px solid var(--rule)}
+.pyr{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:2px 8px;font-size:13px;margin:4px 0}.pyr i{display:block;height:14px;border-radius:2px;min-width:2px}.pyr b{grid-column:2;font-weight:600;font-size:12.5px;color:var(--dim)}
+.kv small{font-size:11.5px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:5px}.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
 
 /* ===== 夜（新聞・タイトル・選挙） ===== */

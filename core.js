@@ -52,6 +52,35 @@ const RIVALS = [
   ['黒岩ゴウ', '元将軍。声が大きい', 'sec'], ['白鳥ミレイ', '人気キャスター。話がうまい', 'sup'], ['銭形ソロバン', '元銀行家。電卓を手放さない', 'fis'],
   ['花園ユリコ', '元外交官。7か国語で皮肉が言える', 'dip'], ['田中タナカ', '名前だけは全員が覚えた', 'sup'], ['鉄山コウジ', '工場長あがり。握手が痛い', 'fis'],
 ];
+/* ---- 人口（万人）。子ども0〜14・働く世代15〜64・高齢者65〜 ---- */
+const URB = [-1, -1, -.4, .6, 1.6, .9, 0, .5, -1]; // 都会ほど人が集まる（REGIONS の順）
+function initPop(s) {
+  const o = { rich: .27, even: .24, debt: .21 }[s.c.p] + range(s, -.02, .02), k = range(s, .12, .15), T = Math.round(range(s, 880, 1180));
+  s.pop = { k: T * k, w: T * (1 - k - o), o: T * o }; s.pop0 = { w: s.pop.w, o: s.pop.o, t: T };
+  s.tfr = range(s, 1.25, 1.6); s.mig = 0; s.life = 83;
+  const b = [6, 7, 9, 11, 21, 13, 10, 9, 14].map(v => v * range(s, .85, 1.15)), t = b.reduce((a, v) => a + v, 0); s.rp = b.map(v => v / t);
+}
+const popT = s => s.pop.k + s.pop.w + s.pop.o;
+/* 増えた高齢者の分だけ年金と医療がかさむ。子育て支援は毎月の費用 */
+const social = s => Math.max(0, s.pop.o - s.pop0.o) * .12 + (s.fl.kids ? 4 : 0) + (s.fl.ivf ? 1.5 : 0) + (s.fl.house ? 2 : 0);
+function popMonth(s) {
+  const P = s.pop, wel = s.st.wel, f = s.fl;
+  const tgt = clamp(.85 + wel * .012 + (s.E - 100) * .004 + (s.sec - 50) * .004 + (f.kids ? .22 : 0) + (f.ivf ? .1 : 0) + (f.house ? .08 : 0) - (s.tax - 1) * 1.5, .7, 2.6);
+  s.tfr = clamp(s.tfr + (tgt - s.tfr) * .025, .6, 2.8);
+  const dOld = clamp(.088 - wel * .0006 - s.st.pre * .0001, .035, .12);
+  s.life = Math.round((65 + 1 / dOld) * 10) / 10;
+  const birth = P.w * s.tfr * .0165 / 12, up = P.k / 15 / 12, old = P.w / (f.retire ? 52 : 43) / 12;
+  const a = (s.sup - 50) * .6 + (s.E - 100) * .5 + (s.sec - 50) * .4 + (f.imm ? 25 : 0) - (s.dip < 30 ? 10 : 0) + (f.wall ? -15 : 0);
+  const mig = P.w * a * .00012 / 12;
+  P.k += birth - up - P.k * .0008 / 12; P.w += up - old - P.w * .0015 / 12 + mig; P.o += old - P.o * dOld / 12;
+  s.mig = Math.round(mig * 12 * 10) / 10; s.birth = birth * 12;
+  const g = s.rp.map((v, i) => v * (1 + URB[i] * .0007 * s.E / 100 + (f.rural && URB[i] < 0 ? .0009 : 0))), t = g.reduce((x, v) => x + v, 0); s.rp = g.map(v => v / t);
+}
+/* 議席：地方の人口に合わせて100議席を分ける */
+function seats(s) {
+  const q = s.rp.map(v => v * 100), n = q.map(Math.floor); let left = 100 - n.reduce((a, v) => a + v, 0);
+  q.map((v, i) => [v - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => n[i]++); return n;
+}
 function newRival(s) { const used = s.rival && s.rival.n; const c = RIVALS.filter(r => r[0] !== used); const r = pick(s, c); return { n: r[0], d: r[1], k: r[2] }; }
 
 function newGame(seed, pres) {
@@ -65,7 +94,7 @@ function newGame(seed, pres) {
   s.eduH = Array(24).fill(50);
   s.cyc = range(s, 0, 6.28);
   s.later = []; s.fl = {}; s.cd = {}; s.docs = []; s.news = []; s.hist = []; s.mis = []; s.dec = 0; s.low = 0;
-  s.rival = newRival(s); s.phase = 'month';
+  s.rival = newRival(s); s.phase = 'month'; initPop(s);
   s.rep = {}; s.best = {};
   return s;
 }
@@ -79,6 +108,7 @@ const income = s => {
   let v = s.E * s.tax;
   v *= 1 + (s.dip - 50) * (s.c.r === 'spa' ? .003 : .0015) * (s.c.n === 'trade' ? 1.3 : 1);
   if (s.dip <= 10) v *= .85;
+  if (s.pop) v *= Math.pow(s.pop.w / s.pop0.w, .8); // 働く人が多いほど税収が増える
   return v;
 };
 const spend = s => DEPTS.reduce((a, d) => a + s.bud[d.k], 0);
@@ -96,6 +126,8 @@ function apply(s, fx, mul = 1) {
     else if (k === 'm') s.money += v;
     else if (k === 'E') s.E = clamp(s.E + v * (v > 0 ? clamp((190 - s.E) / 90, .15, 1) * .75 : 1), 35, 320);
     else if (k === 'tax') s.tax = clamp(s.tax + v, .8, 1.25);
+    else if (k === 'pop') { const T = popT(s); if (v < 0) { s.pop.o = Math.max(1, s.pop.o + v * .6); s.pop.w = Math.max(1, s.pop.w + v * .4); } else s.pop.k += v; }
+    else if (k === 'tfr') s.tfr = clamp(s.tfr + v, .6, 2.8);
     else if (k === 'camp') s.fl.camp = clamp((s.fl.camp || 0) + v, -6, 6);
     else if (s.st[k] !== undefined) s.st[k] = clamp(s.st[k] + v);
   }
@@ -132,6 +164,7 @@ function put(s, e) {
   s.docs.push(d);
 }
 function beginMonth(s) {
+  if (!s.pop) initPop(s); // 前の版のセーブ
   const EV = root.ZEvents; s.docs = []; s.phase = 'month';
   if (s.m === 0) { put(s, EV.find(e => e.id === 'first')); return; }
   const left = TERM - (s.m % TERM);
@@ -178,10 +211,12 @@ function autoGrade(s, by) { const v = 8 + s.st[by || 'def'] * .6 + rnd(s) * 34; 
 
 /* ---- 月末 ---- */
 function endMonth(s) {
-  const before = { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip, money: s.money };
+  const before = { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip, money: s.money, pop: s.pop ? popT(s) : 0 };
   const cap = budCap(s); let sp = spend(s), cut = 1; if (sp > cap) { cut = cap / sp; sp = cap; }
-  const inc = income(s), it = interest(s);
-  s.money += inc - sp - it;
+  if (!s.pop) initPop(s);
+  const inc = income(s), it = interest(s), so = social(s);
+  s.money += inc - sp - it - so;
+  popMonth(s);
   // 予算 → 各分野の力（じわじわ動く）
   const infl = Math.max(1 + .03 * (s.term - 1), s.E / 115);
   const rate = { eco: .16, def: .12, pre: .07, edu: .09, wel: .14 };
@@ -198,7 +233,7 @@ function endMonth(s) {
   s.ex = s.ex === undefined ? s.sup : s.ex + (s.sup - s.ex) * .04;
   const spoiled = Math.max(0, s.ex - 58) * (.25 + .2 * Math.min(5, s.term - 1));
   const hoard = Math.max(0, s.money - 120) * .025;
-  const gSup = 5 + s.st.wel * .34 + (s.E - 60) * .22 + s.sec * .22 + s.dip * .08 + Math.max(0, 42 - f) * -.7 - (s.tax - 1) * 60 - tired - spoiled - hoard;
+  const gSup = 8 + s.st.wel * .34 + (s.E - 60) * .22 + s.sec * .22 + s.dip * .08 + Math.max(0, 42 - f) * -.7 - (s.tax - 1) * 60 - tired - spoiled - hoard;
   const gSec = 14 + s.st.def * .36 + s.st.wel * .22 + s.st.edu * .08 + (s.E < 85 ? (s.E - 85) * .3 : 0) - tired * .5;
   const gDip = 48 + info(s).n.dip * .8 - Math.max(0, s.st.def - 64) * .9 + (s.st.def < 38 && s.c.n === 'hawk' ? -8 : 0) + (s.st.eco - 50) * .1;
   s.sup = clamp(s.sup + (gSup - s.sup) * .07 + range(s, -1.2, 1.2) * (1 + .2 * (s.term - 1))); s.sec = clamp(s.sec + (gSec - s.sec) * .07); s.dip = clamp(s.dip + (gDip - s.dip) * .045);
@@ -210,8 +245,8 @@ function endMonth(s) {
   // 遅れて返ってくる結果
   const due = s.later.filter(l => !l.ev && l.at <= s.m + 1); s.later = s.later.filter(l => !(!l.ev && l.at <= s.m + 1));
   for (const l of due) { apply(s, l.fx); if (l.fl) s.fl[l.fl] = s.m || 1; s.news.push({ t: tx(s, l.news), k: 'late', src: l.src, ago: Math.max(1, s.m + 1 - l.from), fx: l.fx }); }
-  s.rep = { inc, sp, it, net: inc - sp - it, g, wave, before, after: { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip }, news: s.news };
-  s.hist.push([Math.round(s.sup), Math.round(fis(s)), Math.round(s.sec), Math.round(s.dip), Math.round(s.E)]);
+  s.rep = { inc, sp, it, so, net: inc - sp - it - so, popB: before.pop, g, wave, before, after: { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip }, news: s.news };
+  s.hist.push([Math.round(s.sup), Math.round(fis(s)), Math.round(s.sec), Math.round(s.dip), Math.round(s.E), Math.round(popT(s)), Math.round(s.tfr * 100)]);
   s.news = []; s.m++;
   // 不信任
   s.low = s.sup < 12 ? s.low + 1 : 0;
@@ -221,19 +256,20 @@ function endMonth(s) {
 /* ---- 選挙：9つの地方で多いほうが勝ち ---- */
 function election(s) {
   const h = s.hist.slice(-12); const avg = h.reduce((a, b) => a + b[0], 0) / Math.max(1, h.length);
-  const S = s.sup * .65 + avg * .35, base = 44.5 + 3.4 * (s.term - 1);
+  const S = s.sup * .65 + avg * .35, base = 42.5 + 3.4 * (s.term - 1);
   const val = { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip, E: clamp(s.E * .5), edu: s.st.edu, wel: s.st.wel };
   const res = REGIONS.map(([n, k]) => {
     let v = 50 + (S - base) * .85 + (val[k] - 50) * .16 + range(s, -4.5, 4.5) + (s.fl.camp || 0);
     if (s.rival.k === k) v -= 2.5;
     return { n, k, v: clamp(Math.round(v * 10) / 10, 12, 88) };
   });
-  const won = res.filter(r => r.v >= 50).length;
-  return s.el = { res, won, win: won >= 5 };
+  const st = seats(s); res.forEach((r, i) => r.s = st[i]);
+  const won = res.filter(r => r.v >= 50).reduce((a, r) => a + r.s, 0);
+  return s.el = { res, won, win: won >= 51 };
 }
 /* 世論調査（誤差つき）。S が基準に近いほど接戦 */
-function poll(s) { const h = s.hist.slice(-12); const avg = h.length ? h.reduce((a, b) => a + b[0], 0) / h.length : s.sup; return clamp(50 + (s.sup * .65 + avg * .35 - 44.5 - 3.4 * (s.term - 1)) * .85 + (s.fl.camp || 0), 12, 88); }
+function poll(s) { const h = s.hist.slice(-12); const avg = h.length ? h.reduce((a, b) => a + b[0], 0) / h.length : s.sup; return clamp(50 + (s.sup * .65 + avg * .35 - 42.5 - 3.4 * (s.term - 1)) * .85 + (s.fl.camp || 0), 12, 88); }
 function nextTerm(s) { s.term++; s.low = 0; delete s.fl.camp; s.rival = newRival(s); s.sup = clamp(s.sup + 4); s.phase = 'month'; }
 
-root.ZCore = { clamp, TERM, DEPTS, METERS, TERRAIN, RESOURCE, NEIGH, PURSE, REGIONS, rnd, newGame, info, hard, fis, meter, income, spend, interest, budCap, level, LIMIT, can, apply, cost, tx, beginMonth, decide, autoGrade, endMonth, election, poll, nextTerm };
+root.ZCore = { clamp, TERM, DEPTS, METERS, TERRAIN, RESOURCE, NEIGH, PURSE, REGIONS, rnd, newGame, info, hard, fis, popT, social, seats, URB, meter, income, spend, interest, budCap, level, LIMIT, can, apply, cost, tx, beginMonth, decide, autoGrade, endMonth, election, poll, nextTerm };
 })(typeof window !== 'undefined' ? window : globalThis);
