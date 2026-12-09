@@ -62,7 +62,7 @@ function initPop(s) {
 }
 const popT = s => { if (!s.pop) initPop(s); return s.pop.k + s.pop.w + s.pop.o; };
 /* 増えた高齢者の分だけ年金と医療がかさむ。子育て支援は毎月の費用 */
-const social = s => !s.pop ? 0 : Math.max(0, s.pop.o - s.pop0.o) * .12 + (s.fl.kids ? 4 : 0) + (s.fl.ivf ? 1.5 : 0) + (s.fl.house ? 2 : 0);
+const social = s => !s.pop ? 0 : Math.max(0, s.pop.o - s.pop0.o) * .08 + (s.fl.kids ? 4 : 0) + (s.fl.ivf ? 1.5 : 0) + (s.fl.house ? 2 : 0);
 function popMonth(s) {
   const P = s.pop, wel = s.st.wel, f = s.fl;
   const tgt = clamp(.85 + wel * .012 + (s.E - 100) * .004 + (s.sec - 50) * .004 + (f.kids ? .22 : 0) + (f.ivf ? .1 : 0) + (f.house ? .08 : 0) - (s.tax - 1) * 1.5, .7, 2.6);
@@ -105,14 +105,15 @@ function hard(s) { const a = { hawk: 1.5, mood: .7, trade: .3, kind: 0 }[s.c.n] 
 const fis = s => clamp(50 + s.money / 8);
 const meter = (s, k) => k === 'fis' ? fis(s) : s[k];
 const income = s => {
-  let v = s.E * s.tax;
+  // 景気が落ちても税収がゼロ近くまで落ちないように、半分は景気に関係なく入る
+  let v = (54 + s.E * .5) * s.tax;
   v *= 1 + (s.dip - 50) * (s.c.r === 'spa' ? .003 : .0015) * (s.c.n === 'trade' ? 1.3 : 1);
   if (s.dip <= 10) v *= .85;
-  if (s.pop) v *= Math.pow(s.pop.w / s.pop0.w, .8); // 働く人が多いほど税収が増える
+  if (s.pop) v *= Math.pow(s.pop.w / s.pop0.w, .45); // 働く人が多いほど税収が増える
   return v;
 };
 const spend = s => DEPTS.reduce((a, d) => a + s.bud[d.k], 0);
-const interest = s => s.money < 0 ? -s.money * .012 : 0;
+const interest = s => s.money < 0 ? -s.money * .008 : 0;
 /* 財政が尽きると、使える予算に上限がかかる */
 const budCap = s => fis(s) <= 0 ? Math.floor(income(s) * .7) : 999;
 const scale = s => 1 + .15 * (s.term - 1);
@@ -133,8 +134,8 @@ function apply(s, fx, mul = 1) {
   }
 }
 /* 決裁の費用は任期が進むほど上がる。画面の数字もこれで出す */
-function cost(s, fx) { if (!fx || !(fx.m < 0)) return fx; return Object.assign({}, fx, { m: Math.round(fx.m * KM * (1 + .08 * (s.term - 1)) * Math.max(1, s.E / 110)) }); }
-const KM = 1.15, LIMIT = -400;
+function cost(s, fx) { if (!fx || !(fx.m < 0)) return fx; return Object.assign({}, fx, { m: Math.round(fx.m * KM * (1 + .04 * (s.term - 1)) * Math.max(1, s.E / 120)) }); }
+const KM = 1, LIMIT = -400;
 /* 国庫が限度を割る決裁は選べない（いちばん下の選択肢はいつでも選べる） */
 const can = (s, e, i) => { const f = cost(s, e.ch[i].fx); return i === e.ch.length - 1 || !f || !(f.m < 0) || s.money + f.m >= LIMIT; };
 const tx = (s, str) => (str || '').replace(/\{n\}/g, s.c.nn).replace(/\{p\}/g, s.pres).replace(/\{r\}/g, info(s).r.n).replace(/\{v\}/g, s.rival.n);
@@ -232,7 +233,7 @@ function endMonth(s) {
   // 国民の期待：よい暮らしに慣れるほど、同じことでは喜ばない
   s.ex = s.ex === undefined ? s.sup : s.ex + (s.sup - s.ex) * .04;
   const spoiled = Math.max(0, s.ex - 58) * (.25 + .2 * Math.min(5, s.term - 1));
-  const hoard = Math.max(0, s.money - 120) * .025;
+  const hoard = Math.max(0, s.money - 200) * .02;
   const gSup = 8 + s.st.wel * .34 + (s.E - 60) * .22 + s.sec * .22 + s.dip * .08 + Math.max(0, 42 - f) * -.7 - (s.tax - 1) * 60 - tired - spoiled - hoard;
   const gSec = 14 + s.st.def * .36 + s.st.wel * .22 + s.st.edu * .08 + (s.E < 85 ? (s.E - 85) * .3 : 0) - tired * .5;
   const gDip = 48 + info(s).n.dip * .8 - Math.max(0, s.st.def - 64) * .9 + (s.st.def < 38 && s.c.n === 'hawk' ? -8 : 0) + (s.st.eco - 50) * .1;
