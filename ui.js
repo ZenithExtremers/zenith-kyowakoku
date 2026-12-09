@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.3.0';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.3.1';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,7 +38,7 @@ function title() {
   $('#tN').onclick = () => { SFX.tap(); if (S) ask('いまの国を終わらせて、新しく始めますか？', '新しく始める', () => choose()); else choose(); };
   $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tR').onclick = records; $('#tH').onclick = help;
 }
-function resume() { if (S.phase === 'report') report(); else if (S.phase === 'election') startElection(); else if (S.phase === 'won') { C.nextTerm(S); C.beginMonth(S); save(); office(); } else office(); }
+function resume() { if (S && !S.pop) { C.initPop(S); save(); } if (S.phase === 'report') report(); else if (S.phase === 'election') startElection(); else if (S.phase === 'won') { C.nextTerm(S); C.beginMonth(S); save(); office(); } else office(); }
 
 /* ================= 国を選ぶ ================= */
 let nameV = '';

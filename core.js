@@ -60,9 +60,9 @@ function initPop(s) {
   s.tfr = range(s, 1.25, 1.6); s.mig = 0; s.life = 83;
   const b = [6, 7, 9, 11, 21, 13, 10, 9, 14].map(v => v * range(s, .85, 1.15)), t = b.reduce((a, v) => a + v, 0); s.rp = b.map(v => v / t);
 }
-const popT = s => s.pop.k + s.pop.w + s.pop.o;
+const popT = s => { if (!s.pop) initPop(s); return s.pop.k + s.pop.w + s.pop.o; };
 /* 増えた高齢者の分だけ年金と医療がかさむ。子育て支援は毎月の費用 */
-const social = s => Math.max(0, s.pop.o - s.pop0.o) * .12 + (s.fl.kids ? 4 : 0) + (s.fl.ivf ? 1.5 : 0) + (s.fl.house ? 2 : 0);
+const social = s => !s.pop ? 0 : Math.max(0, s.pop.o - s.pop0.o) * .12 + (s.fl.kids ? 4 : 0) + (s.fl.ivf ? 1.5 : 0) + (s.fl.house ? 2 : 0);
 function popMonth(s) {
   const P = s.pop, wel = s.st.wel, f = s.fl;
   const tgt = clamp(.85 + wel * .012 + (s.E - 100) * .004 + (s.sec - 50) * .004 + (f.kids ? .22 : 0) + (f.ivf ? .1 : 0) + (f.house ? .08 : 0) - (s.tax - 1) * 1.5, .7, 2.6);
@@ -271,5 +271,5 @@ function election(s) {
 function poll(s) { const h = s.hist.slice(-12); const avg = h.length ? h.reduce((a, b) => a + b[0], 0) / h.length : s.sup; return clamp(50 + (s.sup * .65 + avg * .35 - 42.5 - 3.4 * (s.term - 1)) * .85 + (s.fl.camp || 0), 12, 88); }
 function nextTerm(s) { s.term++; s.low = 0; delete s.fl.camp; s.rival = newRival(s); s.sup = clamp(s.sup + 4); s.phase = 'month'; }
 
-root.ZCore = { clamp, TERM, DEPTS, METERS, TERRAIN, RESOURCE, NEIGH, PURSE, REGIONS, rnd, newGame, info, hard, fis, popT, social, seats, URB, meter, income, spend, interest, budCap, level, LIMIT, can, apply, cost, tx, beginMonth, decide, autoGrade, endMonth, election, poll, nextTerm };
+root.ZCore = { clamp, TERM, DEPTS, METERS, TERRAIN, RESOURCE, NEIGH, PURSE, REGIONS, rnd, newGame, info, hard, fis, initPop, popT, social, seats, URB, meter, income, spend, interest, budCap, level, LIMIT, can, apply, cost, tx, beginMonth, decide, autoGrade, endMonth, election, poll, nextTerm };
 })(typeof window !== 'undefined' ? window : globalThis);
