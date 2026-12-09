@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.1.1';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.2.0';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,12 +70,12 @@ function desk() {
   const i = S.docs.findIndex(d => d.done === undefined), p = $('#pp'); if (!p) return; busy = false; dials();
   if (i < 0) return deskDone(p);
   const d = S.docs[i], e = ev(d), rest = S.docs.length - 1 - i;
-  if (e.kind === 'inc' && answered !== i && !d.seen) {
+  if ((e.kind === 'inc' || e.kind === 'cri') && answered !== i && !d.seen) {
     p.innerHTML = `<button class="ring" id="rg">${Art.phone}<b>${T(e.from)}から電話</b><span>タップして出る</span></button>`; SFX.ring(); const tm = setInterval(() => $('#rg') && !document.hidden && sheet.hidden ? SFX.ring() : $('#rg') ? 0 : clearInterval(tm), 2200);
     $('#rg').onclick = () => { answered = i; d.seen = 1; save(); clearInterval(tm); SFX.tap(); desk(); }; return;
   }
   const a = e.agency && AG.find(x => x.id === e.agency);
-  p.innerHTML = '<div class="under"></div>'.repeat(Math.min(2, rest)) + `<article class="doc ${e.kind}"><div class="hd"><span>${T(e.from)}</span><span>${{ inc: '緊急', fes: '年中行事', ele: '選挙対策', sub: '続報', pro: '案件' }[e.id === 'cup' ? 'fes' : e.id === 'first' ? 'pro' : e.kind]}${rest ? `・あと${rest}枚` : ''}</span></div><h2>${T(e.title)}</h2><p>${T(e.body)}</p>
+  p.innerHTML = '<div class="under"></div>'.repeat(Math.min(2, rest)) + `<article class="doc ${e.kind}${e.big ? ' crisis' : ''}"><div class="hd"><span>${T(e.from)}</span><span>${e.big ? '国家危機' : { inc: '緊急', fes: '年中行事', ele: '選挙対策', sub: '続報', pro: '案件' }[e.id === 'cup' ? 'fes' : e.id === 'first' ? 'pro' : e.kind]}${rest ? `・あと${rest}枚` : ''}</span></div><h2>${T(e.title)}</h2><p>${T(e.body)}</p>
   ${d.hit ? `<div class="hit">${e.dmg.by === 'wel' ? '福祉' : e.dmg.by === 'eco' ? '経済' : '防災'}の備えが<b>「${d.lv}」</b>だったため、被害は${d.k > 1.05 ? '<b>大きい</b>' : d.k > .65 ? 'ふつう' : '小さい'}。${fxH(d.hit)}</div>` : ''}
   <div class="chs">${e.ch.map((c, j) => { const ok = C.can(S, e, j), f = C.cost(S, c.fx); return `<button class="ch" data-j="${j}" ${ok ? '' : 'disabled'}><span class="bx">${c.st === 'no' ? '却下' : '承認'}</span><span><span class="tt">${T(c.t === '承認' ? '認める' : c.t === '却下' ? '認めない' : c.t)}</span>${!ok ? '<span class="fx"><span class="d">国庫が足りない</span></span>' : c.play ? `${fxH(f)}<span class="fx"><span class="z">「${a.game}」${a.time}。うまくいくほど大きな成果</span></span>` : c.auto ? `${fxH(f)}<span class="fx"><span class="z">結果は${{ def: '防衛', edu: '教育', wel: '福祉', eco: '経済' }[e.by || 'def']}の力しだい。大成功はない</span></span>` : fxH(f, 'すぐには何も変わらない')}</span></button>`; }).join('')}</div></article>`;
   SFX.paper();
