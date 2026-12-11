@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.3.4';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.4.0';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -29,7 +29,7 @@ function fxH(fx, none) {
 
 /* ================= タイトル ================= */
 function title() {
-  scene = 'title'; SFX.play('night'); closeSheet(); S = read(KEY, null); const r = recs(), b = r.list[0];
+  scene = 'title'; SFX.play('night'); closeSheet(); S = read(KEY, null); if (S && S.docs) S.docs = S.docs.filter(d => ev(d)); /* 消したゲーム（浮島クラフト）の書類が残っていたら捨てる */ const r = recs(), b = r.list[0];
   if (pendingReload) return location.reload();
   app.innerHTML = `<section class="scr night title">${Art.city()}<h1>ゼニス共和国</h1><div class="ld">${b ? `最長記録：${esc(b.n)}大統領 在任${span(b.m)}` : '昼は国を背負い、夜はネオンの街を見る'}</div>${Art.president}
   <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;

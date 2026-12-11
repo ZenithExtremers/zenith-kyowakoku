@@ -26,7 +26,7 @@ const decoN = () => DECOS.filter(d => M.own['d:' + d[0]]).length, lookN = () => 
 /* [印, 名前, 説明, ごほうび, 今の数, 目標] */
 const ACH = [
   ['first', '初仕事', 'ミニゲームを1回遊ぶ', 30, () => Object.values(M.pl).reduce((a, p) => a + p.n, 0), 1],
-  ['all', '全機関を視察', '6つの機関すべてで遊ぶ', 150, () => ids().filter(i => M.pl[i]).length, 6],
+  ['all', '全機関を視察', '5つの機関すべてで遊ぶ', 150, () => ids().filter(i => M.pl[i]).length, 5],
   ['allB', 'たよれる大統領', '全機関で評価B以上', 200, () => atLeast('B'), 6],
   ['allA', '万能の大統領', '全機関で評価A以上', 400, () => atLeast('A'), 6],
   ['oneS', '最高の評価', 'どこかで評価Sをとる', 120, () => atLeast('S'), 1],
