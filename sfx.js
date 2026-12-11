@@ -54,7 +54,9 @@ function sched() {
 Z.play = m => { if (m !== mode) { mode = m; step = 0; nextT = 0; } if (!timer) timer = setInterval(sched, 150); };
 Z.setOn = v => { Z.on = v; set('se', v); }; Z.setBgm = v => { Z.bgm = v; set('bgm', v); };
 Z.hold = v => { held = v; if (A) v ? A.suspend() : A.resume(); };
-addEventListener('pointerdown', init, true); addEventListener('click', init, true);
+// さわらなくても鳴らす：開いたらすぐ音を用意する（ホーム画面に追加したAndroidなど、許される端末ではそのまま鳴る）。
+// 鳴らせない端末では、画面のどこを最初にさわっても鳴りはじめる（スマホは「指を離したとき」しか音を許さないので pointerup・touchend も見る）
+{ const EV = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'keydown', 'click'], go = () => { if (document.hidden || held) return; init(); if (A && A.state === 'running') EV.forEach(e => removeEventListener(e, go, true)); }; EV.forEach(e => addEventListener(e, go, { capture: true, passive: true })); go(); }
 document.addEventListener('visibilitychange', () => { if (A) document.hidden || held ? A.suspend() : A.resume(); });
 window.SFX = Z;
 })();
