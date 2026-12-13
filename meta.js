@@ -24,13 +24,14 @@ const has = (cat, id) => { const x = LOOKS[cat].l.find(v => v[0] === id); return
 const G = 'SABCD', ids = () => ZAgencies.filter(a => a.open).map(a => a.id), atLeast = g => ids().filter(i => M.pl[i] && G.indexOf(M.pl[i].g) <= G.indexOf(g)).length;
 const decoN = () => DECOS.filter(d => M.own['d:' + d[0]]).length, lookN = () => Object.keys(M.own).filter(k => !k.startsWith('d:')).length;
 /* [印, 名前, 説明, ごほうび, 今の数, 目標] */
+const NA = ZAgencies.filter(a => a.open).length;
 const ACH = [
   ['first', '初仕事', 'ミニゲームを1回遊ぶ', 30, () => Object.values(M.pl).reduce((a, p) => a + p.n, 0), 1],
-  ['all', '全機関を視察', '5つの機関すべてで遊ぶ', 150, () => ids().filter(i => M.pl[i]).length, 5],
-  ['allB', 'たよれる大統領', '全機関で評価B以上', 200, () => atLeast('B'), 6],
-  ['allA', '万能の大統領', '全機関で評価A以上', 400, () => atLeast('A'), 6],
+  ['all', '全機関を視察', '全部の機関で遊ぶ', 150, () => ids().filter(i => M.pl[i]).length, NA],
+  ['allB', 'たよれる大統領', '全機関で評価B以上', 200, () => atLeast('B'), NA],
+  ['allA', '万能の大統領', '全機関で評価A以上', 400, () => atLeast('A'), NA],
   ['oneS', '最高の評価', 'どこかで評価Sをとる', 120, () => atLeast('S'), 1],
-  ['allS', '頂点の星', '全機関で評価S', 1000, () => atLeast('S'), 6],
+  ['allS', '頂点の星', '全機関で評価S', 1000, () => atLeast('S'), NA],
   ['p30', '常連', 'ミニゲームを30回遊ぶ', 200, () => Object.values(M.pl).reduce((a, p) => a + p.n, 0), 30],
   ['p100', '仕事はどうした', 'ミニゲームを100回遊ぶ', 500, () => Object.values(M.pl).reduce((a, p) => a + p.n, 0), 100],
   ['coin', '落とし物さがし', '街の光るかけらを50個ひろう', 150, () => M.coin, 50],

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#030705">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ゴッシー">
+<title>ゴッシー</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sus"><div id="susf"></div></div>
+<div id="app">
+  <section id="title" class="scr">
+    <div id="titleArt"></div>
+    <div class="logo glow">ゴッシー</div>
+    <div class="sub">― データで仕留める暗殺エンジニア ―</div>
+    <div style="margin-top:28px">
+      <button class="btn" id="btnCont">つづきから</button>
+      <button class="btn a" id="btnStart">はじめから</button>
+    </div>
+  </section>
+  <section id="hub" class="scr"></section>
+  <section id="job" class="scr"></section>
+  <section id="city" class="scr">
+    <div class="clock glow" id="clk"></div>
+    <canvas id="cv"></canvas>
+    <div class="panel small" id="cInfo"></div>
+    <button class="btn" id="cSkip">早送り</button>
+    <button class="btn a" id="cEnd" style="display:none">結果を見る</button>
+  </section>
+  <section id="result" class="scr"></section>
+  <section id="final" class="scr"></section>
+  <section id="over" class="scr"></section>
+  <section id="shop" class="scr"></section>
+  <section id="album" class="scr"></section>
+</div>
+<script src="sfx.js"></script>
+<script src="voice.js"></script>
+<script src="gossy-face.js"></script>
+<script src="game.js"></script>
+<script src="republic.js"></script>
+<script>
+if (false/*ゼニス共和国の中では、共和国の更新の仕組みを使う*/ && 'serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update(); });
+  });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloading || window.REPUBLIC) return; reloading = true; location.reload(); });
+}
+</script>
+</body>
+</html>

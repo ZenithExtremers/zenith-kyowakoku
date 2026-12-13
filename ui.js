@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.4.0';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.5.0';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,11 +32,11 @@ function title() {
   scene = 'title'; SFX.play('night'); closeSheet(); S = read(KEY, null); if (S && S.docs) S.docs = S.docs.filter(d => ev(d)); /* 消したゲーム（浮島クラフト）の書類が残っていたら捨てる */ const r = recs(), b = r.list[0];
   if (pendingReload) return location.reload();
   app.innerHTML = `<section class="scr night title">${Art.city()}<h1>ゼニス共和国</h1><div class="ld">${b ? `最長記録：${esc(b.n)}大統領 在任${span(b.m)}` : '昼は国を背負い、夜はネオンの街を見る'}</div>${Art.president}
-  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
+  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><button class="big sub" id="tG">国営ゲームセンター</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
   $('.city', app).style.height = '62%';
   if ($('#tC')) $('#tC').onclick = () => { SFX.tap(); resume(); };
   $('#tN').onclick = () => { SFX.tap(); if (S) ask('いまの国を終わらせて、新しく始めますか？', '新しく始める', () => choose()); else choose(); };
-  $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tR').onclick = records; $('#tH').onclick = help;
+  $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tG').onclick = () => { SFX.tap(); arcade(); }; $('#tR').onclick = records; $('#tH').onclick = help;
 }
 function resume() { if (S && !S.pop) { C.initPop(S); save(); } if (S.phase === 'report') report(); else if (S.phase === 'election') startElection(); else if (S.phase === 'won') { C.nextTerm(S); C.beginMonth(S); save(); office(); } else office(); }
 
@@ -232,6 +232,21 @@ function mission(a, cb, free) {
   addEventListener('message', onMsg); $('#mq').onclick = end; f.src = src;
 }
 
+/* ================= 本編をゼニス共和国の中で開く ================= */
+function honpen(a, back) {
+  SFX.hold(true);
+  mis.innerHTML = `<div class="top"><b>「${a.game}」本編</b><button id="mq">ゼニス共和国に戻る</button></div><iframe title="${a.game}" allow="autoplay; fullscreen; microphone"></iframe>`; mis.hidden = false;
+  const f = $('iframe', mis); f.src = a.full;
+  $('#mq').onclick = () => { SFX.tap(); mis.hidden = true; mis.innerHTML = ''; SFX.hold(false); if (back) back(); };
+}
+function arcade() {
+  const b = Mt.M.pl;
+  open(head('国営ゲームセンター') + `<p class="note">国の機関になっているゲームを、ここから全部遊べます。「本編」はふだんのゲーム、「任務」は国から呼ばれるときの短い挑戦です（ネオンがもらえます）。</p>` + AG.filter(a => a.open).map(a => `<div class="org"><i>${Art.tower(a.color, true)}</i><div style="flex:1"><b>${a.game}</b><span>${a.org}・最高評価 ${b[a.id] ? b[a.id].g : 'なし'}</span><div class="two" style="margin-top:6px"><button class="big sub gc" data-hp="${a.id}">本編</button><button class="big sub gc" data-ms="${a.id}">任務</button></div></div></div>`).join(''));
+  const find = id => AG.find(x => x.id === id);
+  $$('[data-hp]', sheet).forEach(e => e.onclick = () => { SFX.tap(); onClose = null; closeSheet(); honpen(find(e.dataset.hp), arcade); });
+  $$('[data-ms]', sheet).forEach(e => e.onclick = () => { SFX.tap(); onClose = null; closeSheet(); const a = find(e.dataset.ms); mission(a, (g, text) => { if (!g) return arcade(); const v = Mt.play(a.id, g, text); 'SAB'.includes(g) ? SFX.good() : SFX.bad(); open(`<h2>${a.org}</h2><div class="stampbig" style="color:${'SAB'.includes(g) ? 'var(--ok)' : 'var(--no)'}">評価 ${g}</div><p style="text-align:center">${esc(text)}</p><p class="pay">${COIN}${v}ネオンをもらった</p><div style="margin-top:12px"><button class="big" data-x>一覧に戻る</button></div>`, () => { achv(); arcade(); }); }, true); });
+}
+
 /* ================= 夜の首都 ================= */
 let achT = 0;
 function achv() { const g = Mt.check(); g.forEach(a => { const n = Date.now(), w = Math.max(0, achT - n); achT = n + w + 2700; setTimeout(() => { const d = document.createElement('div'); d.className = 'ach'; d.innerHTML = `<b>実績「${a[1]}」</b><span>${COIN}${a[3]}ネオン</span>`; document.body.appendChild(d); SFX.good(); setTimeout(() => d.remove(), 2600); coinUp(); }, w); }); }
@@ -251,7 +266,8 @@ addEventListener('keydown', e => { if (scene !== 'city' || !sheet.hidden || !mis
 addEventListener('keyup', e => { if (scene === 'city' && /^Arrow/.test(e.key)) ZCity.move(0); });
 function agency(a) {
   const p = Mt.M.pl[a.id];
-  town(head(a.org) + `<p><b>「${a.game}」</b>${a.how}。${a.time}。</p><div class="kv"><span>最高評価</span><b>${p ? `${p.g}${p.t ? `（${esc(p.t)}）` : ''}` : 'まだなし'}</b></div><div class="kv"><span>遊んだ回数</span><b>${p ? p.n : 0}回</b></div><div class="kv"><span>もらえるネオン</span><b>${'SABCD'.split('').map(g => `${g} ${Mt.PAY[g]}`).join('　')}</b></div><p class="note" style="margin:8px 0 12px">街での挑戦は、国のメーターには影響しません。</p><div style="display:grid;gap:10px"><button class="big" id="pl">挑戦する</button><a class="big sub" href="${a.full}" target="_blank" rel="noopener">ゲーム本編を開く</a></div>`);
+  town(head(a.org) + `<p><b>「${a.game}」</b>${a.how}。${a.time}。</p><div class="kv"><span>最高評価</span><b>${p ? `${p.g}${p.t ? `（${esc(p.t)}）` : ''}` : 'まだなし'}</b></div><div class="kv"><span>遊んだ回数</span><b>${p ? p.n : 0}回</b></div><div class="kv"><span>もらえるネオン</span><b>${'SABCD'.split('').map(g => `${g} ${Mt.PAY[g]}`).join('　')}</b></div><p class="note" style="margin:8px 0 12px">街での挑戦は、国のメーターには影響しません。</p><div style="display:grid;gap:10px"><button class="big" id="pl">挑戦する</button><button class="big sub" id="hp">本編で遊ぶ</button></div>`);
+  $('#hp').onclick = () => { SFX.tap(); onClose = null; closeSheet(); honpen(a, () => { if (scene === 'city') ZCity.pause(false); }); };
   $('#pl').onclick = () => { SFX.tap(); onClose = null; closeSheet(); mission(a, (g, text) => {
     if (!g) { ZCity.pause(false); return; } const v = Mt.play(a.id, g, text); coinUp(); 'SAB'.includes(g) ? SFX.good() : SFX.bad();
     town(`<h2>${a.org}</h2><div class="stampbig" style="color:${'SAB'.includes(g) ? 'var(--ok)' : 'var(--no)'}">評価 ${g}</div><p style="text-align:center">${esc(text)}</p><p class="pay">${COIN}${v}ネオンをもらった</p><div style="display:grid;gap:10px;margin-top:12px"><button class="big" id="ag2">もう一度</button><button class="big sub" data-x>街に戻る</button></div>`, achv); $('#ag2').onclick = () => { closeSheet(); agency(a); $('#pl').click(); }; }, true); };

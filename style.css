@@ -187,3 +187,4 @@ button.org.go{width:100%;text-align:left}
 .deco{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}.deco>div{flex:1;min-width:0}.deco b{display:block;font-size:15px;line-height:1.5}.deco span{display:block;font-size:13px;line-height:1.5;color:var(--dim)}
 .deco button{flex:none;width:86px;min-height:44px;border-radius:6px;font-weight:700;font-size:14px;border:1.5px solid #b9ad92;background:#fffdf6}.deco button.buy{background:var(--gold);border-color:var(--gold)}.deco button.buy .cn{color:#5b3b00}.deco button.on{background:#1b1350;color:#ffe04a;border-color:#1b1350}.deco button:disabled{opacity:.5}
 .deco em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--up)}.deco.yet em{color:var(--ink)}.deco .pg{height:6px;background:var(--rule);margin-top:4px}.pg i{display:block;height:100%;background:var(--hide)}
+.big.gc{min-height:40px;font-size:14.5px;padding:4px 8px}
