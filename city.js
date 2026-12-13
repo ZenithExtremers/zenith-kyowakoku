@@ -5,8 +5,8 @@ const Mt = ZMeta, C = ZCore, T2 = Math.PI * 2;
 const H = 660, GY = 486, BW = 250;
 let cv, x, W = 330, K = 1, raf = 0, last = 0, t = 0, S = null, cb = null, P, folk = [], coins = [], near = null, run = false, inp = 0, hold = 0, bub = null, works = [], news = '';
 const PLACES = [
-  { id: 'home', n: '官邸', act: '官邸に戻る', c: '#ffd84a' }, { id: 'tailor', n: 'ネオン仕立て屋', act: '店に入る', c: '#ff4fb4' }, { id: 'gossy' }, { id: 'yubijet' }, { id: 'saigo-no-bou' }, { id: 'bodo' }, { id: 'sneak-parade' }, { id: 'momotaro' },
-  { id: 'hall', n: '記念館', act: '記念館に入る', c: '#ffc861' }, { id: 'bonball' }, { id: 'chubo-panic' }, { id: 'n-to-s' }, { id: 'amagasa-zamurai' }, { id: 'oreloop' }, { id: 'geitygeity' }, { id: 'chinchin-samurai' }, { id: 'works', n: '街づくり公社', act: '公社に入る', c: '#b58cff' },
+  { id: 'home', n: '官邸', act: '官邸に戻る', c: '#ffd84a' }, { id: 'kotei', n: '大統領公邸', act: '公邸に入る', c: '#ffe9a8' }, { id: 'tailor', n: 'ネオン仕立て屋', act: '店に入る', c: '#ff4fb4' }, { id: 'gossy' }, { id: 'yubijet' }, { id: 'saigo-no-bou' }, { id: 'bodo' }, { id: 'sneak-parade' }, { id: 'momotaro' },
+  { id: 'hall', n: '記念館', act: '記念館に入る', c: '#ffc861' }, { id: 'shinbun', n: '国営新聞社', act: '新聞を読む', c: '#f2f2f2' }, { id: 'bonball' }, { id: 'chubo-panic' }, { id: 'n-to-s' }, { id: 'amagasa-zamurai' }, { id: 'oreloop' }, { id: 'geitygeity' }, { id: 'sento', n: '国営銭湯', act: 'のれんをくぐる', c: '#6ad8ff' }, { id: 'kokugo', n: '国立国語研究所', act: '研究所に入る', c: '#8dff7a' }, { id: 'chinchin-samurai' }, { id: 'works', n: '街づくり公社', act: '公社に入る', c: '#b58cff' }, { id: 'tobira', n: 'なぞの扉', act: '扉をあける', c: '#d07bff' },
 ];
 PLACES.forEach((p, i) => { p.x = 170 + i * 330; const a = ZAgencies.find(a => a.id === p.id); if (a) { p.n = a.org; p.act = '中に入る'; p.c = a.color; p.ag = a; } });
 const END = PLACES[PLACES.length - 1].x + 170;
@@ -25,6 +25,12 @@ const door = (g, c) => { box(g, 104, 340, 42, 60, c, '#fff3c4', 2.5); g.fillStyl
 const ellipseEgg = (g, a, b) => { g.beginPath(); g.ellipse(a, b, 34, 24, 0, 0, T2); g.fillStyle = '#fff'; g.fill(); neon(g, '#fff', 2); g.beginPath(); g.arc(a + 4, b - 2, 11, 0, T2); g.fillStyle = '#ffc928'; g.fill(); };
 /* ---- 建物（横250・縦400、地面が下端） ---- */
 const DRAW = {
+  kotei(g, c) { ln(g, [[20, 200], [125, 130], [230, 200]], '#ff9f6a', 4, true, '#150f3d'); box(g, 34, 200, 182, 200, c); for (const a of [56, 152]) { box(g, a, 228, 42, 40, '#ffd84a', '#3a2a10', 2); g.fillStyle = 'rgba(255,210,120,.7)'; g.fillRect(a + 2, 230, 38, 36); } box(g, 104, 318, 42, 82, c, '#2a1f6b', 2.5); arc(g, 125, 168, 13, 0, T2, '#ffd84a', 3, '#3a2a10'); ln(g, [[178, 150], [178, 112], [198, 112], [198, 164]], c, 3); label(g, '大統領公邸', 125, 292, 18, c); },
+  shinbun(g, c) { box(g, 40, 70, 170, 330, c, '#100c2c'); wins(g, 52, 150, 146, 150, '#fff', 16, 20, .55, 12); box(g, 26, 40, 198, 40, '#ffb000', '#0b0727'); g.font = '900 20px system-ui,"Noto Sans CJK JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffb000'; g.fillText('ゼニス日報', 125, 61); door(g, c); label(g, '国営新聞社', 125, 318, 17, c); },
+  sento(g, c) { ln(g, [[24, 210], [70, 160], [180, 160], [226, 210]], c, 4, true, '#150f3d'); box(g, 34, 210, 182, 190, c); arc(g, 125, 120, 30, Math.PI, T2, c, 3, '#150f3d'); for (let i = 0; i < 3; i++) ln(g, [[110 + i * 15, 100], [104 + i * 15, 80], [112 + i * 15, 62], [106 + i * 15, 44]], '#fff', 2.5); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ff4fb4' : '#35e6ff'; g.fillRect(70 + i * 28, 300, 24, 46); } g.font = '900 22px system-ui,"Noto Sans CJK JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('ゆ', 125, 252); label(g, '国営銭湯', 125, 372, 17, c); },
+  kokugo(g, c) { box(g, 30, 150, 190, 250, c); ln(g, [[20, 150], [125, 100], [230, 150]], c, 4, true, '#150f3d'); for (const a of [50, 92, 134, 176]) box(g, a, 170, 22, 130, c, '#1d1550', 2); box(g, 70, 40, 110, 50, '#ffd84a', '#3a2a10'); g.font = '900 30px system-ui,"Noto Sans CJK JP",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffd84a'; g.fillText('あ？', 125, 66); door(g, c); label(g, '国立国語研究所', 125, 318, 16, c); },
+  tobira(g, c) { const p = '#d07bff'; arc(g, 125, 250, 80, Math.PI, T2, p, 5, '#1a0a33'); box(g, 45, 250, 160, 150, p, '#1a0a33', 5); for (let i = 0; i < 18; i++) { const a = i / 18 * T2; g.fillStyle = `hsla(${i * 20},90%,70%,.8)`; g.beginPath(); g.arc(125 + Math.cos(a) * 52, 280 + Math.sin(a) * 52, 3, 0, T2); g.fill(); } arc(g, 125, 280, 40, 0, T2, '#35e6ff', 3, '#05020f'); star(g, 125, 280, 18, 5, '#fff'); label(g, 'なぞの扉', 125, 150, 18, p); },
+
   home(g, c) { arc(g, 125, 150, 54, Math.PI, T2, '#ff4fb4', 4, '#150f3d'); box(g, 62, 150, 126, 22, '#35e6ff'); ln(g, [[14, 222], [125, 172], [236, 222]], '#ff4fb4', 4, true, '#150f3d'); box(g, 24, 222, 202, 150, '#35e6ff'); for (const a of [40, 70, 162, 192]) box(g, a, 236, 16, 124, '#35e6ff', '#1d1550', 2); box(g, 10, 370, 230, 30, '#35e6ff'); star(g, 125, 66, 26, 8, '#ffe78a'); ln(g, [[125, 92], [125, 98]], c, 3); door(g, c); label(g, '官邸', 125, 206, 17, c); },
   tailor(g, c) { box(g, 30, 190, 190, 210, c); for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#ff4fb4' : '#fff'; g.beginPath(); g.moveTo(26 + i * 28.4, 262); g.lineTo(54.4 + i * 28.4, 262); g.lineTo(54.4 + i * 28.4, 284); g.arc(40.2 + i * 28.4, 284, 14.2, 0, Math.PI); g.closePath(); g.fill(); } for (const a of [42, 160]) { box(g, a, 308, 48, 82, '#35e6ff', '#2a1f6b', 2); g.fillStyle = '#ffd9b8'; g.beginPath(); g.arc(a + 24, 326, 7, 0, T2); g.fill(); g.fillStyle = a < 99 ? '#ffd84a' : '#8dff7a'; g.beginPath(); g.moveTo(a + 24, 334); g.lineTo(a + 40, 384); g.lineTo(a + 8, 384); g.fill(); } door(g, c); ln(g, [[92, 130], [125, 112], [158, 130], [92, 130]], '#35e6ff', 3); arc(g, 125, 104, 8, .5, 5, '#35e6ff', 3); label(g, '仕立て屋', 125, 224, 22, c); ln(g, [[125, 132], [125, 188]], '#555', 2); },
   gossy(g, c) { box(g, 56, 30, 138, 370, c, '#04120b'); wins(g, 68, 120, 118, 190, c, 14, 16, .5, 8); g.beginPath(); g.ellipse(125, 78, 42, 22, 0, 0, T2); g.fillStyle = '#04120b'; g.fill(); neon(g, c, 4); arc(g, 125, 78, 12, 0, T2, '#ffb000', 4, '#ffb000'); ln(g, [[125, 30], [125, 2]], c, 3); ln(g, [[108, 12], [142, 12]], c, 2); door(g, c); label(g, '国家諜報機関', 125, 322, 17, c); },
@@ -94,7 +100,7 @@ function pal(g, k, d, tm, w) {
 
 /* ---- 街の人の声 ---- */
 function lines() {
-  const l = ['今夜の焼きそばは当たりだ', 'あれ、大統領に似てる人がいる', 'ネオンって、見てると腹がへるよね', '官邸の猫、今日も元気かな', '空軍の訓練、指1本でやるらしいよ', '諜報機関の人、いつも指を組んでる', '明日は早いのに帰りたくない', '美術館の警備員さん、最近やせた？', '空の島に住むのが夢なんだ', '祭りの名前の由来？ 知らないよ'];
+  const l = [...(window.ZLife ? ZLife.lines() : []), '今夜の焼きそばは当たりだ', 'あれ、大統領に似てる人がいる', 'ネオンって、見てると腹がへるよね', '官邸の猫、今日も元気かな', '空軍の訓練、指1本でやるらしいよ', '諜報機関の人、いつも指を組んでる', '明日は早いのに帰りたくない', '美術館の警備員さん、最近やせた？', '空の島に住むのが夢なんだ', '祭りの名前の由来？ 知らないよ'];
   if (!S) return l.concat('新しい大統領はだれになるんだろう', '官邸の明かりが消えてるね');
   const a = (c, ...t) => { if (c) l.push(...t, ...t); };
   a(S.sup >= 65, '大統領！ 応援してます！', '今の大統領、わりと好き', '握手してください！'); a(S.sup < 35, '次は別の人に入れるかな', '目を合わせないでおこう', `${S.rival.n}のほうがましかも`);
@@ -108,7 +114,7 @@ function open(el, state, o) {
   S = state; cb = o; cv = el; x = cv.getContext('2d'); news = o.news || ''; const r = rnd((S ? S.seed + S.m * 77 : Date.now()) | 0);
   P = { x: o.at || PLACES[0].x + 60, v: 0, dir: 1, w: 0 }; bub = null; works = []; t = 0;
   const n = S ? Math.round(5 + S.sup / 12 + (S.sec > 50 ? 4 : 0) - (S.sec < 30 ? 4 : 0)) : 9, cs = ['#35e6ff', '#ff4fb4', '#ffd84a', '#8dff7a', '#b58cff', '#ff7a4f', '#fff'];
-  folk = Array.from({ length: Math.max(3, n) }, () => ({ x: r() * END, v: (r() < .5 ? -1 : 1) * (16 + r() * 26), c: cs[Math.floor(r() * 7)], s: .7 + r() * .3, w: r() * 6, hat: Math.floor(r() * 4), said: 0, z: r() * 10 }));
+  folk = Array.from({ length: Math.max(3, n) + (window.ZLife ? ZLife.folk() : 0) }, () => ({ x: r() * END, v: (r() < .5 ? -1 : 1) * (16 + r() * 26), c: cs[Math.floor(r() * 7)], s: .7 + r() * .3, w: r() * 6, hat: Math.floor(r() * 4), said: 0, z: r() * 10 }));
   const got = S ? (S.cg && S.cg.m === S.m ? S.cg.g : []) : Array(6).fill(1); coins = S ? Array.from({ length: 6 }, (_, i) => ({ i, x: 260 + (i + r()) * (END - 400) / 6, on: !got.includes(i) })) : [];
   size(); run = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }

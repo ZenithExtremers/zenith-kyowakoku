@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.5.1';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.6.0';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,12 +31,12 @@ function fxH(fx, none) {
 function title() {
   scene = 'title'; SFX.play('night'); closeSheet(); S = read(KEY, null); if (S && S.docs) S.docs = S.docs.filter(d => ev(d)); /* 消したゲーム（浮島クラフト）の書類が残っていたら捨てる */ const r = recs(), b = r.list[0];
   if (pendingReload) return location.reload();
-  app.innerHTML = `<section class="scr night title">${Art.city()}<h1>ゼニス共和国</h1><div class="ld">${b ? `最長記録：${esc(b.n)}大統領 在任${span(b.m)}` : '昼は国を背負い、夜はネオンの街を見る'}</div>${Art.president}
-  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><button class="big sub" id="tG">国営ゲームセンター</button><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
+  app.innerHTML = `<section class="scr night title">${Art.city()}<h1>ゼニス共和国</h1><div class="ld">${b ? `最長記録：${esc(b.n)}大統領 在任${span(b.m)}` : '昼は国を背負い、夜はネオンの街を見る'}</div><button class="tnews" id="tZ"><small>今日の国営ニュース</small>${esc(ZLife.news(S).h)}</button>${Art.president}
+  <div class="act">${S ? `<button class="big" id="tC">つづきから（${S.term}期${when(S.m)}${mon(S.m)}月）</button>` : ''}<button class="big ${S ? 'sub' : ''}" id="tN">新しく就任する</button><button class="big sub" id="tW">夜の首都を歩く</button><button class="big sub" id="tG">国営ゲームセンター</button><div class="two"><button class="big sub" id="tK">大統領公邸</button><button class="big sub" id="tP">現実逃避ポータル</button></div><div class="two"><button class="big sub" id="tR">歴代大統領</button><button class="big sub" id="tH">遊び方</button></div></div></section>`;
   $('.city', app).style.height = '62%';
   if ($('#tC')) $('#tC').onclick = () => { SFX.tap(); resume(); };
   $('#tN').onclick = () => { SFX.tap(); if (S) ask('いまの国を終わらせて、新しく始めますか？', '新しく始める', () => choose()); else choose(); };
-  $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tG').onclick = () => { SFX.tap(); arcade(); }; $('#tR').onclick = records; $('#tH').onclick = help;
+  $('#tW').onclick = () => { SFX.tap(); city(title); }; $('#tG').onclick = () => { SFX.tap(); arcade(); }; $('#tR').onclick = records; $('#tH').onclick = help; $('#tK').onclick = () => { SFX.tap(); kotei(); }; $('#tP').onclick = () => { SFX.tap(); portal(); }; $('#tZ').onclick = () => { SFX.tap(); shinbun(); };
 }
 function resume() { if (S && !S.pop) { C.initPop(S); save(); } if (S.phase === 'report') report(); else if (S.phase === 'election') startElection(); else if (S.phase === 'won') { C.nextTerm(S); C.beginMonth(S); save(); office(); } else office(); }
 
@@ -114,7 +114,7 @@ const ADV = [
 function deskDone(p) {
   const inc = C.income(S), sp = Math.min(C.spend(S), C.budCap(S)), net = inc - sp - C.interest(S) - C.social(S); const pr = ADV.slice(0, -3).map(f => f(S)).find(Boolean) || ADV[ADV.length - 3 + S.m % 3]();
   p.innerHTML = `<div class="done"><h2>今月の決裁は終わり</h2><div class="said">${esc(pr)}<br><small>― 官房長官</small></div><div><div class="sum"><span>国庫</span><b>${yen(S.money)}ゼニ</b></div><div class="sum"><span>今月の収支（予算${sp}億）</span><b>${net >= 0 ? '+' : ''}${yen(net)}</b></div></div><button class="big" id="en">今月を終える</button><button class="big sub" id="bb">予算を見直す</button></div>`;
-  $('#en').onclick = () => { if (busy) return; busy = true; SFX.tap(); C.endMonth(S); Mt.watch(S); save(); report(); };
+  $('#en').onclick = () => { if (busy) return; busy = true; SFX.tap(); C.endMonth(S); ZLife.month(S); Mt.watch(S); save(); report(); };
   $('#bb').onclick = () => { SFX.paper(); budget(); };
 }
 
@@ -122,7 +122,7 @@ function deskDone(p) {
 const FILL = ['首都の夜は今日も明るい。屋台の焼きそばが売り切れた。', '国立天文台「頂点の星がよく見える季節」。', '街角の声「とくに不満はないが、なんとなく腹がへった」。', '首都のネオン、一部が切れて「ネオ・ゼニ」に。', '天気予報、3日連続で当たる。予報士が泣いた。', '官邸の時計が5分進んでいたことが判明。', '将棋大会で8歳が優勝。準優勝は81歳。'];
 function report() {
   scene = 'report'; SFX.play('night'); busy = false; closeSheet(); const r = S.rep, m = S.m - 1;
-  const ord = { bad: 0, late: 1, now: 2 }, n = r.news.slice().sort((a, b) => ord[a.k] - ord[b.k]); if (n.length < 2) n.push({ t: FILL[m % FILL.length], k: 'fill' });
+  const ord = { bad: 0, late: 1, now: 2 }, n = r.news.slice().sort((a, b) => ord[a.k] - ord[b.k]); if (n.length < 2) { const w = ZLife.L.words.length && m % 2 ? ZLife.L.words[m % ZLife.L.words.length] : null; n.push({ t: w ? `国立国語研究所の調べで、「${w.w}」と言う国民が増えていることがわかった。` : FILL[m % FILL.length], k: 'fill' }); }
   const eco = r.wave > .25 && r.g > .2 ? '景気は上向き。' : r.g < -.5 ? '景気は下り坂。' : '景気は横ばい。';
   app.innerHTML = `<section class="scr night">${Art.city()}<div class="np"><div class="mast"><b>ゼニス日報</b><span>${S.term}期${when(m)} ${mon(m)}月号</span></div>${n.map(x => `<div class="art ${x.k}">${x.k === 'late' ? `<em>${x.ago}か月前の決裁「${T(x.src)}」</em>` : ''}${esc(x.t)}${x.k === 'late' ? fxH(x.fx) : ''}</div>`).join('')}
   <table>${C.METERS.map(k => { const a = Math.round(r.before[k.k]), b = Math.round(r.after[k.k]), d = b - a; return `<tr><td>${k.n}</td><td>${b}</td><td class="${d > 0 ? 'u' : d < 0 ? 'd' : ''}">${sgn(d)}</td></tr>`; }).join('')}<tr><td>人口</td><td>${man(C.popT(S))}</td><td class="${C.popT(S) - r.popB >= 0 ? 'u' : 'd'}">${C.popT(S) - r.popB >= 0 ? '+' : '−'}${Math.abs(C.popT(S) - r.popB).toFixed(1)}万</td></tr><tr><td>国庫</td><td>${yen(S.money)}</td><td class="${r.net >= 0 ? 'u' : 'd'}">${r.net >= 0 ? '+' : ''}${yen(r.net)}</td></tr></table><div class="note">${eco}${S.low && S.next === 'month' ? '<br><b class="d">支持率が低すぎる。このままだと任期の途中で選挙になる。</b>' : ''}</div></div>
@@ -257,10 +257,10 @@ function city(back, at) {
   scene = 'city'; SFX.play('night'); closeSheet(); const last = S && S.rep && S.rep.news && S.rep.news.length ? S.rep.news.map(n => n.t).join('　★　') : '';
   app.innerHTML = `<section class="scr town"><canvas id="tw" aria-label="夜の首都ネオ・ゼニス"></canvas><div class="thud2"><b id="cc"></b><button id="tm">地図</button><button id="tb">${back === title ? 'タイトルへ' : '官邸へ戻る'}</button></div><div class="tc"><button class="ar" id="al" aria-label="左へ歩く">◀</button><button class="big" id="ta" hidden></button><button class="ar" id="ar" aria-label="右へ歩く">▶</button></div></section>`;
   coinUp(); const leave = () => { SFX.tap(); ZCity.close(); Mt.save(); back(); };
-  const enter = p => { if (!p) return; SFX.tap(); if (p.id === 'home') return leave(); const f = { tailor, works, hall: memorial }[p.id]; f ? f() : agency(p.ag, back); };
+  const enter = p => { if (!p) return; SFX.tap(); if (p.id === 'home') return leave(); const f = { tailor, works, hall: memorial, kotei, sento: () => bathCmd(), tobira: () => { closeSheet(); portal(); }, kokugo, shinbun }[p.id]; f ? f() : agency(p.ag, back); };
   let now = null; ZCity.open($('#tw'), S, { at, news: last, near: p => { now = p; const b = $('#ta'); if (!b) return; b.hidden = !p; if (p) { b.innerHTML = `<small>${p.n}</small>${p.id === 'home' && back === title ? 'タイトルに戻る' : p.act}`; b.style.background = p.c; } }, coin: i => { const v = 5; S.cg = S.cg && S.cg.m === S.m ? S.cg : { m: S.m, g: [] }; S.cg.g.push(i); save(); Mt.M.c += v; Mt.M.coin++; Mt.save(); SFX.mine(); coinUp(); achv(); } });
   $('#ta').onclick = () => enter(now); $('#tb').onclick = leave;
-  $('#tm').onclick = () => { SFX.paper(); town(head('首都の地図') + '<p class="note">行き先をタップすると、すぐ前まで行けます。</p>' + ZCity.PLACES.map(p => `<button class="org go" data-go="${p.id}"><i>${Art.tower(p.c, true)}</i><div><b>${p.n}</b><span>${p.ag ? `「${p.ag.game}」最高評価 ${Mt.M.pl[p.id] ? Mt.M.pl[p.id].g : 'なし'}` : { home: '大統領の家と執務室', tailor: '大統領の見た目を変える', hall: '実績と歴代大統領', works: '街の飾りを買う' }[p.id]}</span></div></button>`).join('')); $$('[data-go]').forEach(b => b.onclick = () => { SFX.tap(); ZCity.go(b.dataset.go); closeSheet(); }); };
+  $('#tm').onclick = () => { SFX.paper(); town(head('首都の地図') + '<p class="note">行き先をタップすると、すぐ前まで行けます。</p>' + ZCity.PLACES.map(p => `<button class="org go" data-go="${p.id}"><i>${Art.tower(p.c, true)}</i><div><b>${p.n}</b><span>${p.ag ? `「${p.ag.game}」最高評価 ${Mt.M.pl[p.id] ? Mt.M.pl[p.id].g : 'なし'}` : { home: '大統領の家と執務室', tailor: '大統領の見た目を変える', hall: '実績と歴代大統領', works: '街の飾りを買う', kotei: '習慣・就寝・作業・今日のニュース', sento: '風呂に入れ司令部', tobira: '3分だけ別の世界へ', kokugo: '言い間違いを国語にする', shinbun: '今日の国営ニュース' }[p.id]}</span></div></button>`).join('')); $$('[data-go]').forEach(b => b.onclick = () => { SFX.tap(); ZCity.go(b.dataset.go); closeSheet(); }); };
   for (const [id, v] of [['al', -1], ['ar', 1]]) { const b = $('#' + id); b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { } b.classList.add('on'); ZCity.move(v); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { b.classList.remove('on'); ZCity.move(0); }; b.oncontextmenu = e => e.preventDefault(); }
 }
 function town(html, cb) { ZCity.pause(true); open(html, () => { if (scene === 'city') ZCity.pause(false); Mt.save(); if (cb) cb(); }); }
@@ -291,6 +291,119 @@ function works() {
 }
 function memorial() {
   const M = Mt.M, n = Object.keys(M.ach).length; town(head('記念館') + `<h3>実績　${n}／${Mt.ACH.length}</h3>` + Mt.ACH.map(a => { const v = Math.min(a[5], Math.max(0, a[4]())); return `<div class="deco ${M.ach[a[0]] ? '' : 'yet'}"><div><b>${a[1]}</b><span>${a[2]}</span><span class="pg"><i style="width:${M.ach[a[0]] ? 100 : v / a[5] * 100}%"></i></span></div><em>${M.ach[a[0]] ? '達成' : COIN + a[3]}</em></div>`; }).join('') + '<div style="height:14px"></div><button class="big" id="hr">歴代大統領を見る</button>'); $('#hr').onclick = () => { const l = recs().list; $('.sh').innerHTML = head('歴代大統領') + recHTML(l); $$('[data-x]', sheet).forEach(b => b.onclick = () => { SFX.tap(); closeSheet(); }); };
+}
+/* ================= 大統領公邸（私生活） ================= */
+const Lf = ZLife; let lfT = 0;
+const win = (html, cb) => { clearInterval(lfT); (scene === 'city' ? town : open)(html, () => { clearInterval(lfT); if (cb) cb(); }); };
+const neonGet = v => { Mt.M.c += v; Mt.save(); coinUp(); };
+function toast(a, b) { const d = document.createElement('div'); d.className = 'ach'; d.innerHTML = `<b>${a}</b>${b ? `<span>${b}</span>` : ''}`; document.body.appendChild(d); SFX.good(); setTimeout(() => d.remove(), 2600); }
+function landDone() { const n = Lf.pomoCheck(); if (n) { neonGet(5 * n); toast(`私有地が${n}マス広がった`, `${COIN}${5 * n}ネオン`); } return n; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) landDone(); });
+function kotei() {
+  landDone(); const L = Lf.L, n = Lf.news(S), dn = Lf.done(), st = Lf.streak(), lt = Lf.late();
+  const sc = lt ? Lf.scold() : null, slept = L.sleep.find(s => s.d === Lf.day());
+  win(head('大統領公邸') + (sc ? `<div class="scold"><b>${sc[0]}</b><p>${esc(sc[1])}</p><button class="big" id="kb">おやすみ（寝る）</button></div>` : '')
+    + `<div class="paper2"><small>今日の国営ニュース　${Lf.day().slice(5).replace('-', '月')}日</small><b>${esc(n.h)}</b><span>${esc(n.b)}</span></div>`
+    + `<h3>今日の習慣　<small>${st ? `${st}日つづいてる` : 'まだ0日'}</small></h3><div class="habs">${L.hab.map(([id, nm]) => `<button data-h="${id}" class="${dn.includes(id) ? 'on' : ''}"><i>${dn.includes(id) ? '✔' : ''}</i>${esc(nm)}</button>`).join('')}</div>
+    <p class="note">続けた習慣1つで、次の月末に国の働く世代が0.4万人ふえます。</p><button class="lnk" id="ke">習慣を編集</button>
+    <div class="kgrid"><button id="kf"><b>風呂に入れ司令</b><span>${Lf.bathed() ? '今日は入浴ずみ' : 'まだ入ってない'}・勲章${L.medal}</span></button><button id="kw"><b>作業で領土を広げる</b><span>${L.pomo ? `作業中 あと${Math.ceil(Lf.pomoLeft() / 60e3)}分` : `私有地${L.land}マス`}</span></button><button id="kp"><b>現実逃避ポータル</b><span>3分だけ別の世界へ</span></button><button id="ks"><b>おやすみ・就寝記録</b><span>${slept ? `今夜は${Lf.hm(slept.t)}に就寝` : '寝るときに押す'}</span></button></div>`);
+  $$('[data-h]', sheet).forEach(b => b.onclick = () => { SFX.tap(); Lf.habit(b.dataset.h, !b.classList.contains('on')); kotei(); });
+  $('#ke').onclick = () => { SFX.tap(); habEdit(); }; $('#kf').onclick = () => { SFX.tap(); bathCmd(kotei); }; $('#kw').onclick = () => { SFX.tap(); landScr(); }; $('#kp').onclick = () => { SFX.tap(); onClose = null; closeSheet(); portal(); }; $('#ks').onclick = () => { SFX.tap(); sleepScr(); };
+  if ($('#kb')) $('#kb').onclick = () => { SFX.tap(); sleepScr(true); };
+}
+function habEdit() {
+  const L = Lf.L, fix = ['bath', 'sleep', 'work'];
+  win(head('習慣を編集') + `<p class="note">風呂・早寝・作業は、公邸の機能を使うと自動でつきます。</p>${L.hab.map(([id, nm], i) => `<div class="deco"><div><b>${esc(nm)}</b></div>${fix.includes(id) ? '<em>固定</em>' : `<button data-d="${i}">消す</button>`}</div>`).join('')}<div class="addw"><input id="hn" maxlength="16" placeholder="例：水を飲む"><button class="big" id="ha">足す</button></div><div style="height:10px"></div><button class="big sub" id="hb">公邸に戻る</button>`);
+  $$('[data-d]', sheet).forEach(b => b.onclick = () => { SFX.tap(); L.hab.splice(+b.dataset.d, 1); Lf.save(); habEdit(); });
+  $('#ha').onclick = () => { const v = $('#hn').value.trim(); if (!v || L.hab.length >= 10) return; SFX.tap(); L.hab.push(['h' + Date.now().toString(36), v]); Lf.save(); habEdit(); }; $('#hb').onclick = kotei;
+}
+function sleepScr(now) {
+  const L = Lf.L; let msg = '';
+  if (now) { const e = Lf.bed(); const first = !L.sleep.slice(0, -1).some(s => s.d === Lf.day()); if (e && first) neonGet(10); msg = e ? `<div class="stampbig" style="color:var(--up)">早寝</div><p style="text-align:center">${Lf.hm(Date.now())}　おやすみなさい。${first ? `<br>${COIN}10ネオン` : ''}</p>` : `<div class="stampbig" style="color:var(--no)">就寝</div><p style="text-align:center">${Lf.hm(Date.now())}　…やっと寝るんですね。おやすみなさい。</p>`; }
+  const l = L.sleep.slice(-14).reverse();
+  win(head('おやすみ・就寝記録') + msg + (now ? '' : '<button class="big" id="sb">いまから寝る</button>') + `<h3>この2週間</h3>${l.length ? l.map(s => `<div class="kv"><span>${s.d.slice(5).replace('-', '/')}</span><b style="color:${s.early ? 'var(--up)' : 'var(--dn)'}">${Lf.hm(s.t)}${s.early ? '　早寝' : ''}</b></div>`).join('') : '<p class="note">まだ記録がありません。</p>'}<p class="note" style="margin-top:8px">18時〜0時半に「寝る」を押すと早寝。夜中の0時〜5時に公邸を開くと叱られます。</p><div style="height:10px"></div><button class="big sub" id="sk">公邸に戻る</button>`);
+  if ($('#sb')) $('#sb').onclick = () => { SFX.tap(); sleepScr(true); }; $('#sk').onclick = kotei;
+}
+function bathCmd(back) {
+  let i = 0; const L = Lf.L;
+  const draw = () => {
+    if (Lf.bathed()) { win(head('風呂に入れ司令部') + `<div class="stampbig" style="color:var(--up)">入浴完了</div><p style="text-align:center">よくやった、大統領。<br>入浴勲章　${L.medal}個</p><p class="note" style="text-align:center">次の月末、国の支持率が少し上がります。</p><div style="height:12px"></div><button class="big" id="bb">${back === kotei ? '公邸に戻る' : '閉じる'}</button>`); $('#bb').onclick = () => back ? back() : closeSheet(); return; }
+    win(head('風呂に入れ司令部') + `<div class="cmd"><b>司令</b><p>${esc(Lf.BATH[Math.min(i, Lf.BATH.length - 1)])}</p></div><div style="display:grid;gap:10px;margin-top:14px"><button class="big" id="bi">入った！</button><button class="big sub" id="bn">${i < Lf.BATH.length - 1 ? 'まだ…' : 'それでも入らない'}</button></div><p class="note" style="margin-top:10px">入ると1日1回、${COIN}15ネオンと入浴勲章。</p>`);
+    $('#bi').onclick = () => { if (Lf.bath()) { neonGet(15); toast('入浴勲章をもらった', `${COIN}15ネオン`); } draw(); };
+    $('#bn').onclick = () => { SFX.bad(); if (i >= Lf.BATH.length - 1) { onClose = null; return back ? back() : closeSheet(); } i++; draw(); };
+  }; draw();
+}
+function landScr() {
+  landDone(); const L = Lf.L, c = Lf.spiral(L.land + 1), xs = c.map(v => v[0]), ys = c.map(v => v[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+  const cells = c.map(([x, y], i) => { const k = Lf.landKind(x, y); return i < L.land ? `<i style="grid-area:${y - y0 + 1}/${x - x0 + 1};background:${k[1]}" title="${k[0]}"></i>` : `<i class="nx" style="grid-area:${y - y0 + 1}/${x - x0 + 1}"></i>`; }).join('');
+  const kinds = {}; c.slice(0, L.land).forEach(([x, y]) => { const k = Lf.landKind(x, y)[0]; kinds[k] = (kinds[k] || 0) + 1; });
+  const mm = Math.round(L.mins), run = !!L.pomo;
+  win(head('作業で領土を広げる') + `<div class="land" style="grid-template-columns:repeat(${w},1fr);aspect-ratio:${w}/${h}">${cells}</div><p class="note" style="text-align:center">私有地 ${L.land}マス　${Object.entries(kinds).map(([k, v]) => `${k}${v}`).join('・') || 'まだ更地もない'}<br>作業の合計 ${Math.floor(mm / 60)}時間${mm % 60}分</p>`
+    + (run ? `<div class="timer" id="lt"></div><div class="pg"><i id="lp"></i></div><p class="note" style="text-align:center">アプリを閉じても時間は進みます。</p><button class="big sub" id="lx">作業をやめる（土地は増えない）</button>` : `<p style="margin:12px 0 8px">25分作業するごとに、土地が1マス広がります（${COIN}5ネオンつき）。</p><div class="two"><button class="big" data-m="25">25分</button><button class="big" data-m="50">50分（2マス）</button></div>`)
+    + `<div style="height:10px"></div><button class="big sub" id="lk">公邸に戻る</button>`);
+  $$('[data-m]', sheet).forEach(b => b.onclick = () => { SFX.stamp(); Lf.pomoStart(+b.dataset.m); landScr(); });
+  if ($('#lx')) $('#lx').onclick = () => ask('作業をやめますか？土地は増えません。', 'やめる', () => { Lf.pomoStop(); landScr(); });
+  $('#lk').onclick = kotei;
+  if (run) { const tick = () => { const t = Lf.pomoLeft(), e = $('#lt'); if (!e) return clearInterval(lfT); e.textContent = `${Math.floor(t / 60e3)}:${String(Math.floor(t / 1e3) % 60).padStart(2, '0')}`; $('#lp').style.width = (100 - t / (L.pomo ? L.pomo.m * 60e3 : 1) * 100) + '%'; if (t <= 0) { clearInterval(lfT); landScr(); } }; tick(); lfT = setInterval(tick, 500); }
+}
+function kokugo() {
+  const L = Lf.L;
+  win(head('国立国語研究所') + `<p class="note">言い間違いを登録すると、その言葉はゼニス共和国の国語になります。新聞や街の人の口ぐせに出てきます。</p><div class="addw"><input id="ww" maxlength="30" placeholder="言い間違い（例：卵られる）"><input id="wm" maxlength="40" placeholder="ほんとは（例：叱られる）"><button class="big" id="wa">国語に登録</button></div><h3>国語辞典　${L.words.length}語</h3>${L.words.length ? L.words.map((w, i) => `<div class="deco"><div><b>${esc(w.w)}</b><span>${w.m ? `ほんとは「${esc(w.m)}」・` : ''}${w.d.replace(/-/g, '/')}</span></div><button data-w="${i}">消す</button></div>`).join('') : '<p class="note">まだ1語もありません。</p>'}`);
+  $('#wa').onclick = () => { if (Lf.addWord($('#ww').value, $('#wm').value)) { SFX.stamp(); kokugo(); } };
+  $$('[data-w]', sheet).forEach(b => b.onclick = () => ask(`「${esc(L.words[+b.dataset.w].w)}」を辞典から消しますか？`, '消す', () => { Lf.delWord(+b.dataset.w); kokugo(); }));
+}
+function shinbun() { const n = Lf.news(S); win(head('国営新聞社') + `<div class="paper2"><small>今日の国営ニュース　${Lf.day().replace(/-/g, '/')}</small><b>${esc(n.h)}</b><span>${esc(n.b)}</span></div><p class="note">ニュースは毎朝5時に変わります。${n.fx ? `このニュースの反響で、次の月末に支持率が${n.fx > 0 ? '少し上がり' : '少し下がり'}ます。` : ''}</p>`); }
+/* ---- 現実逃避ポータル ---- */
+const WORLDS = [['fire', '焚き火', 'つつくと薪がはぜる'], ['rain', '雨の窓', 'なぞると曇りが取れる'], ['light', '夜の灯台', '波の音と回る光']];
+function portal(back) {
+  const pz = document.getElementById('portal') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'portal' }));
+  if (scene === 'city') ZCity.pause(true);
+  const done = () => { pz.hidden = true; pz.innerHTML = ''; if (scene === 'city') ZCity.pause(false); if (back) back(); };
+  pz.hidden = false; pz.innerHTML = `<div class="pick"><h2>どこへ逃げる？</h2>${WORLDS.map(([id, n, d]) => `<button data-p="${id}"><b>${n}</b><span>${d}</span></button>`).join('')}<button class="big sub" id="pq">現実に残る</button></div>`;
+  pz.querySelector('#pq').onclick = () => { SFX.tap(); done(); };
+  pz.querySelectorAll('[data-p]').forEach(b => b.onclick = () => run(b.dataset.p));
+  function run(kind) {
+    pz.innerHTML = `<canvas></canvas><div class="ptop"><b id="pt">3:00</b><button id="px">現実に戻る</button></div><div class="pend" hidden><p>3分たちました。</p><button class="big" id="pr">現実に戻る</button><button class="big sub" id="pa">もう3分</button></div>`;
+    const cv = pz.querySelector('canvas'), g = cv.getContext('2d'); let W, H, D, raf, end = Date.now() + 180e3, t0 = performance.now(), fog = null, sparks = [], drops = [];
+    const fit = () => { D = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * D; cv.height = H * D; if (kind === 'rain') { fog = document.createElement('canvas'); fog.width = W; fog.height = H; const f = fog.getContext('2d'); f.fillStyle = 'rgba(190,200,215,.5)'; f.fillRect(0, 0, W, H); } }; fit();
+    /* 音：雑音を削って作る */
+    let A = null, gn = null; SFX.hold(true);
+    try { A = new (window.AudioContext || window.webkitAudioContext)(); const b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; l = (l + .02 * w) / 1.02; d[i] = kind === 'rain' ? w * .5 : l * 3.5; }
+      const s = A.createBufferSource(); s.buffer = b; s.loop = true; const q = A.createBiquadFilter(); q.type = kind === 'rain' ? 'bandpass' : 'lowpass'; q.frequency.value = kind === 'rain' ? 1400 : kind === 'fire' ? 700 : 420; gn = A.createGain(); gn.gain.value = kind === 'light' ? .5 : .35; s.connect(q); q.connect(gn); gn.connect(A.destination); s.start();
+      if (kind === 'light') { const o = A.createOscillator(), og = A.createGain(); o.frequency.value = .12; og.gain.value = .3; o.connect(og); og.connect(gn.gain); o.start(); } } catch (e) { A = null; }
+    const crack = () => { if (!A) return; const o = A.createBufferSource(), b = A.createBuffer(1, 800, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < 800; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / 800); o.buffer = b; const v = A.createGain(); v.gain.value = .25 + Math.random() * .3; o.connect(v); v.connect(A.destination); o.start(); };
+    const stop = () => { cancelAnimationFrame(raf); removeEventListener('resize', fit); if (A) A.close().catch(() => { }); SFX.hold(false); };
+    pz.querySelector('#px').onclick = () => { stop(); done(); }; pz.querySelector('#pr').onclick = () => { stop(); done(); };
+    pz.querySelector('#pa').onclick = () => { end = Date.now() + 180e3; pz.querySelector('.pend').hidden = true; };
+    addEventListener('resize', fit);
+    const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.onpointerdown = cv.onpointermove = e => { const [x, y] = at(e); if (kind === 'fire' && e.type === 'pointerdown') { crack(); for (let i = 0; i < 26; i++) sparks.push({ x: W / 2 + (Math.random() - .5) * 60, y: H * .68, vx: (Math.random() - .5) * 160, vy: -120 - Math.random() * 260, t: 0 }); }
+      if (kind === 'rain' && (e.buttons || e.type === 'pointerdown') && fog) { const f = fog.getContext('2d'); f.globalCompositeOperation = 'destination-out'; f.fillStyle = '#000'; f.beginPath(); f.arc(x, y, 34, 0, Math.PI * 2); f.fill(); f.globalCompositeOperation = 'source-over'; } };
+    const frame = now => {
+      const t = (now - t0) / 1000, left = Math.max(0, end - Date.now()); pz.querySelector('#pt').textContent = `${Math.floor(left / 60e3)}:${String(Math.floor(left / 1e3) % 60).padStart(2, '0')}`; if (!left) pz.querySelector('.pend').hidden = false;
+      g.setTransform(D, 0, 0, D, 0, 0);
+      if (kind === 'fire') {
+        g.fillStyle = '#07040a'; g.fillRect(0, 0, W, H); const cx = W / 2, cy = H * .7, gl = g.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * .6); gl.addColorStop(0, `rgba(255,140,40,${.32 + Math.sin(t * 7) * .04})`); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#3b2213'; g.save(); g.translate(cx, cy + 26); for (const a of [-.35, .35, 0]) { g.save(); g.rotate(a); g.fillRect(-80, -10, 160, 20); g.restore(); } g.restore();
+        for (let i = 0; i < 9; i++) { const ph = t * 3 + i * 1.7, hgt = 70 + Math.sin(ph) * 22 + (i % 3) * 18, w = 26 - (i % 3) * 5, ox = (i - 4) * 9 + Math.sin(ph * 1.3) * 5; g.fillStyle = i % 3 === 2 ? 'rgba(255,230,120,.9)' : i % 3 ? 'rgba(255,150,40,.85)' : 'rgba(230,70,20,.8)'; g.beginPath(); g.moveTo(cx + ox - w, cy + 10); g.quadraticCurveTo(cx + ox - w * .6, cy - hgt * .5, cx + ox + Math.sin(ph * 2) * 6, cy - hgt); g.quadraticCurveTo(cx + ox + w * .6, cy - hgt * .5, cx + ox + w, cy + 10); g.fill(); }
+        if (Math.random() < .08) sparks.push({ x: cx + (Math.random() - .5) * 40, y: cy - 30, vx: (Math.random() - .5) * 30, vy: -60 - Math.random() * 60, t: 0 }); sparks = sparks.filter(s => (s.t += 1 / 60) < 1.6); for (const s of sparks) { s.x += s.vx / 60; s.y += s.vy / 60; s.vy += 40 / 60; g.globalAlpha = 1 - s.t / 1.6; g.fillStyle = '#ffd36a'; g.fillRect(s.x, s.y, 2.4, 2.4); } g.globalAlpha = 1;
+        if (Math.random() < .01) crack();
+      } else if (kind === 'rain') {
+        const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#1c2a3d'); q.addColorStop(1, '#0d1420'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 44; i++) { const x = (i * 97) % W, y = H * .2 + (i * 53) % (H * .78); g.fillStyle = `rgba(255,${180 + (i * 13) % 60},${90 + (i * 29) % 120},${.35 + .25 * Math.sin(t + i)})`; g.beginPath(); g.arc(x, y, 6 + (i % 4) * 4, 0, Math.PI * 2); g.fill(); }
+        if (drops.length < 60 && Math.random() < .5) drops.push({ x: Math.random() * W, y: -10, v: 30 + Math.random() * 80, r: 1.5 + Math.random() * 2.5 }); drops = drops.filter(d => (d.y += d.v / 60) < H + 10); 
+        if (fog) { const f = fog.getContext('2d'); f.fillStyle = 'rgba(190,200,215,.003)'; f.fillRect(0, 0, W, H); g.drawImage(fog, 0, 0, W, H); } g.fillStyle = 'rgba(220,235,255,.55)'; for (const d of drops) { g.beginPath(); g.ellipse(d.x, d.y, d.r * .7, d.r * 1.4, 0, 0, Math.PI * 2); g.fill(); }
+        g.strokeStyle = '#2a1d14'; g.lineWidth = 14; g.strokeRect(0, 0, W, H); g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.lineWidth = 8; g.stroke();
+      } else {
+        const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#02030d'); q.addColorStop(.62, '#0b1a3a'); q.addColorStop(.62, '#04101f'); q.addColorStop(1, '#010409'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 90; i++) { g.globalAlpha = .3 + .5 * Math.abs(Math.sin(t * .5 + i)); g.fillStyle = '#fff'; g.fillRect((i * 137) % W, (i * 71) % (H * .58), 1.3, 1.3); } g.globalAlpha = 1;
+        const lx = W * .72, ly = H * .62; const a = Math.sin(t * .8); g.save(); g.globalCompositeOperation = 'lighter'; const bm = g.createLinearGradient(lx, ly - 120, lx + a * W, ly - 140); bm.addColorStop(0, 'rgba(255,240,180,.5)'); bm.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = bm; g.beginPath(); g.moveTo(lx, ly - 122); g.lineTo(lx + a * W * 1.1, ly - 180); g.lineTo(lx + a * W * 1.1, ly - 90); g.fill(); g.restore();
+        g.fillStyle = '#d9d2c4'; g.beginPath(); g.moveTo(lx - 16, ly); g.lineTo(lx - 10, ly - 112); g.lineTo(lx + 10, ly - 112); g.lineTo(lx + 16, ly); g.fill(); g.fillStyle = '#b13a3a'; g.fillRect(lx - 13, ly - 70, 26, 14); g.fillStyle = '#ffe9a0'; g.fillRect(lx - 9, ly - 128, 18, 16); g.fillStyle = '#1b1b24'; g.fillRect(lx - 30, ly, 60, 8);
+        g.strokeStyle = 'rgba(140,180,230,.25)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const y = ly + 14 + i * i * 4; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, y + Math.sin(x * .03 + t * 1.2 + i) * 2.5); g.stroke(); }
+      }
+      raf = requestAnimationFrame(frame);
+    }; raf = requestAnimationFrame(frame);
+  }
 }
 // 前の版の最高評価を引きつぐ
 (() => { const b = recs().best || {}; for (const k in b) if (!Mt.M.pl[k]) Mt.M.pl[k] = { n: 1, g: b[k], t: '' }; Mt.save(); })();

@@ -188,3 +188,23 @@ button.org.go{width:100%;text-align:left}
 .deco button{flex:none;width:86px;min-height:44px;border-radius:6px;font-weight:700;font-size:14px;border:1.5px solid #b9ad92;background:#fffdf6}.deco button.buy{background:var(--gold);border-color:var(--gold)}.deco button.buy .cn{color:#5b3b00}.deco button.on{background:#1b1350;color:#ffe04a;border-color:#1b1350}.deco button:disabled{opacity:.5}
 .deco em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--up)}.deco.yet em{color:var(--ink)}.deco .pg{height:6px;background:var(--rule);margin-top:4px}.pg i{display:block;height:100%;background:var(--hide)}
 .big.gc{min-height:40px;font-size:14.5px;padding:4px 8px}
+
+/* v1.6.0 大統領公邸 */
+.tnews{position:absolute;left:18px;right:18px;top:calc(var(--st) + 7% + clamp(86px,24vw,118px));background:rgba(8,6,24,.72);color:#ffd84a;border:1.5px solid #ffd84a;border-radius:6px;padding:6px 10px;font-size:13.5px;line-height:1.45;text-align:left;z-index:2}.tnews small{display:block;color:#f3d9ff;font-size:11px}
+.scold{background:#2a0d14;color:#ffe3e3;border-radius:8px;padding:12px 14px;margin-bottom:12px;animation:shk .4s}.scold b{color:#ff8a8a;font-size:13px}.scold p{font:800 17px/1.55 var(--min);margin:4px 0 10px}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.paper2{border:1.5px solid var(--ink);padding:10px 12px;background:#fffdf6}.paper2 small{display:block;font-size:11.5px;color:var(--dim)}.paper2 b{display:block;font:800 18px/1.45 var(--min);margin:2px 0}.paper2 span{font-size:13.5px;color:var(--dim)}
+.sh h3 small{font:700 12.5px var(--sans);color:var(--up)}
+.habs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.habs button{display:flex;align-items:center;gap:8px;border:1.5px solid #b9ad92;border-radius:6px;padding:9px 10px;text-align:left;background:#fffdf6;font-size:14px;min-height:46px}.habs i{flex:none;width:22px;height:22px;border:2px solid #b9ad92;border-radius:4px;font-style:normal;text-align:center;line-height:18px;color:#fff;font-weight:900}.habs .on{border-color:var(--up)}.habs .on i{background:var(--up);border-color:var(--up)}
+.lnk{font-size:13px;color:var(--hide);text-decoration:underline;padding:4px 0}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.kgrid button{border-radius:8px;padding:12px 10px;text-align:left;background:#1b1350;color:#fff;min-height:76px}.kgrid b{display:block;font-size:15px;line-height:1.35}.kgrid span{display:block;font-size:12px;color:#cfc6ff;margin-top:4px;line-height:1.4}
+.cmd{background:#0f2a3a;color:#e6f7ff;border-radius:8px;padding:16px}.cmd b{font-size:12.5px;color:#6ad8ff}.cmd p{font:800 19px/1.6 var(--min);margin-top:4px;min-height:3.2em}
+.land{display:grid;gap:2px;max-width:300px;max-height:300px;margin:6px auto 8px;background:#3c78b5;padding:6px;border-radius:6px}.land i{border-radius:2px;min-width:0;min-height:0}.land .nx{border:1.5px dashed rgba(255,255,255,.7)}
+.timer{font:800 54px/1.2 var(--sans);text-align:center;margin-top:10px;font-variant-numeric:tabular-nums}
+.sh .pg{display:block;height:8px;background:var(--rule);border-radius:4px;overflow:hidden;margin:6px 0}.sh .pg i{display:block;height:100%;background:var(--up)}
+.addw{display:grid;gap:8px;margin:10px 0}.addw input{border:1.5px solid #b9ad92;border-radius:6px;padding:10px;font-size:16px;background:#fff}
+.deco>button:not(.buy):not(.on){min-height:36px;padding:0 12px;border:1.5px solid #b9ad92;border-radius:6px;font-size:13px}
+#portal{position:fixed;inset:0;z-index:35;background:#05040c;color:#fff}#portal canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#portal .pick{max-width:420px;margin:0 auto;padding:calc(var(--st) + 40px) 20px 20px;display:grid;gap:12px}#portal h2{font:800 26px var(--min);text-align:center;margin-bottom:10px}#portal .pick button[data-p]{border:1.5px solid #d07bff;border-radius:8px;padding:14px;text-align:left}#portal .pick b{display:block;font-size:18px}#portal .pick span{font-size:13px;color:#cfc6ff}
+#portal .ptop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(var(--st) + 8px) 14px 8px;opacity:.6}#portal .ptop b{font:700 16px var(--sans)}#portal .ptop button{border:1.5px solid #888;border-radius:6px;padding:6px 12px;font-size:13px}
+#portal .pend{position:absolute;left:24px;right:24px;bottom:calc(var(--sb) + 40px);display:grid;gap:10px;text-align:center;background:rgba(5,4,12,.8);padding:18px;border-radius:10px}
