@@ -1,7 +1,7 @@
 /* 画面 */
 (function () {
 'use strict';
-const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.5.0';
+const C = ZCore, EV = ZEvents, AG = ZAgencies, Art = ZArt, Mt = ZMeta, VER = '1.5.1';
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const app = $('#app'), sheet = $('#sheet'), mis = $('#mission');
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -234,6 +234,8 @@ function mission(a, cb, free) {
 
 /* ================= 本編をゼニス共和国の中で開く ================= */
 function honpen(a, back) {
+  // 別のサイト（ちんちん侍＝Cloudflare）の本編は、中に開くと保存が別あつかいになって記録が見えない。新しいタブで開く
+  if (/^https?:/.test(a.full) && new URL(a.full).origin !== location.origin) { window.open(a.full, '_blank', 'noopener'); if (back) back(); return; }
   SFX.hold(true);
   mis.innerHTML = `<div class="top"><b>「${a.game}」本編</b><button id="mq">ゼニス共和国に戻る</button></div><iframe title="${a.game}" allow="autoplay; fullscreen; microphone"></iframe>`; mis.hidden = false;
   const f = $('iframe', mis); f.src = a.full;
