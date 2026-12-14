@@ -257,7 +257,7 @@ function endMonth(s) {
 /* ---- 選挙：9つの地方で多いほうが勝ち ---- */
 function election(s) {
   const h = s.hist.slice(-12); const avg = h.reduce((a, b) => a + b[0], 0) / Math.max(1, h.length);
-  const S = s.sup * .65 + avg * .35, base = 42.5 + 3.4 * (s.term - 1);
+  const S = s.sup * .65 + avg * .35, base = 45.5 + 5.2 * (s.term - 1);
   const val = { sup: s.sup, fis: fis(s), sec: s.sec, dip: s.dip, E: clamp(s.E * .5), edu: s.st.edu, wel: s.st.wel };
   const res = REGIONS.map(([n, k]) => {
     let v = 50 + (S - base) * .85 + (val[k] - 50) * .16 + range(s, -4.5, 4.5) + (s.fl.camp || 0);
@@ -269,7 +269,7 @@ function election(s) {
   return s.el = { res, won, win: won >= 51 };
 }
 /* 世論調査（誤差つき）。S が基準に近いほど接戦 */
-function poll(s) { const h = s.hist.slice(-12); const avg = h.length ? h.reduce((a, b) => a + b[0], 0) / h.length : s.sup; return clamp(50 + (s.sup * .65 + avg * .35 - 42.5 - 3.4 * (s.term - 1)) * .85 + (s.fl.camp || 0), 12, 88); }
+function poll(s) { const h = s.hist.slice(-12); const avg = h.length ? h.reduce((a, b) => a + b[0], 0) / h.length : s.sup; return clamp(50 + (s.sup * .65 + avg * .35 - 45.5 - 5.2 * (s.term - 1)) * .85 + (s.fl.camp || 0), 12, 88); }
 function nextTerm(s) { s.term++; s.low = 0; delete s.fl.camp; s.rival = newRival(s); s.sup = clamp(s.sup + 4); s.phase = 'month'; }
 
 root.ZCore = { clamp, TERM, DEPTS, METERS, TERRAIN, RESOURCE, NEIGH, PURSE, REGIONS, rnd, newGame, info, hard, fis, initPop, popT, social, seats, URB, meter, income, spend, interest, budCap, level, LIMIT, can, apply, cost, tx, beginMonth, decide, autoGrade, endMonth, election, poll, nextTerm };

@@ -1,4 +1,4 @@
-require('../agencies.js');require('../events.js');require('../core.js');
+require('../agencies.js');require('../events.js');require('../events2.js');require('../core.js');
 const C=ZCore,EV=ZEvents;
 // 書類の検査
 for(const e of EV){for(const c of e.ch){for(const l of c.later||[]){if(l.ev&&!EV.find(x=>x.id===l.ev))throw e.id+l.ev; if(!l.ev&&!l.news)throw e.id}
